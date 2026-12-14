@@ -443,7 +443,9 @@ button.alert {
   margin: -20px -14px;
 }
 
-img.rollup-logo {
+img.rollup-logo,
+img.rspack-logo,
+img.esbuild-logo {
   margin: -10px 0;
 }
 

@@ -64,8 +64,8 @@ class ImportSelector extends Component<{ history: ImportHistory }> {
                 className={`type-button project-import rspack-import`}
               >
                 <img
-                  width="35px"
-                  height="36px"
+                  width="35"
+                  height="27"
                   className="rspack-logo"
                   alt="rspack logo"
                   src="/img/rspack_logo.png"
@@ -164,8 +164,8 @@ class ImportSelector extends Component<{ history: ImportHistory }> {
                 className={`type-button project-import esbuild-import`}
               >
                 <img
-                  width="35px"
-                  height="36px"
+                  width="35"
+                  height="35"
                   className="esbuild-logo"
                   alt="esbuild logo"
                   src="/img/esbuild_logo.png"

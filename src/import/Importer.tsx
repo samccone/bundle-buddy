@@ -21,11 +21,6 @@ const IGNORE_FILES = [
   "webpack/bootstrap",
 ];
 
-// Runtime helpers that the bundler injects. They show up in the sourcemap but
-// never in the module graph, so without this they are dead weight in the
-// resolve step. rspack emits a handful of these on every build.
-const IGNORE_DIRECTORIES = ["webpack/runtime"];
-
 function removeWebpackMagicFiles(v: ProcessedBundle) {
   const ret: ProcessedBundle = {
     totalBytes: v.totalBytes,
@@ -35,11 +30,6 @@ function removeWebpackMagicFiles(v: ProcessedBundle) {
     let skip = false;
     for (const i of IGNORE_FILES) {
       if (k.endsWith(i)) {
-        skip = true;
-      }
-    }
-    for (const i of IGNORE_DIRECTORIES) {
-      if (k.includes(`${i}/`)) {
         skip = true;
       }
     }

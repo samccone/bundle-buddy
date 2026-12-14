@@ -2,8 +2,10 @@ import { Edge, GraphEdges } from "../types";
 
 interface Module {
   name: string;
-  // rspack omits moduleName on the reasons of a concatenated module.
-  reasons: Array<{ moduleName?: string }>;
+  // Entry and concatenated module reasons can omit moduleName.
+  // Webpack 5 and rspack keep the pre-concatenation importer in resolvedModule
+  // while rewriting moduleName to "<entry> + N modules".
+  reasons: Array<{ moduleName?: string; resolvedModule?: string }>;
   modules?: Array<Module>;
 }
 
@@ -11,8 +13,8 @@ function cleanWebpackMagicFiles(f: string): string {
   const matches = [
     {
       replace: "node_modules/webpack/buildin",
-      matcher: /\(webpack\)\/buildin/,
-    },
+      matcher: /\(webpack\)\/buildin/
+    }
   ];
 
   for (const m of matches) {
@@ -32,27 +34,14 @@ function cleanEdges(
 
   let pushedMore = false;
   for (const uncleanEdge of edges) {
-    const foundNestedTargets = plusMap.get(uncleanEdge.target);
-    // Concatenated (scope hoisted) modules show up on both sides of an edge:
-    // rspack for instance names the reason of an import "./src/index.js + 1
-    // modules", so the source needs exploding just like the target does.
-    const foundNestedSources = plusMap.get(uncleanEdge.source);
-    if (foundNestedTargets || foundNestedSources) {
+    const foundNestedDeps = plusMap.get(uncleanEdge.target);
+    if (foundNestedDeps) {
       pushedMore = true;
-      const targets = foundNestedTargets
-        ? Array.from(foundNestedTargets.values())
-        : [uncleanEdge.target];
-      const sources = foundNestedSources
-        ? Array.from(foundNestedSources.values())
-        : [uncleanEdge.source];
-
-      for (const toExplodeSource of sources) {
-        for (const toExplodeTarget of targets) {
-          exploded.push({
-            target: toExplodeTarget,
-            source: toExplodeSource,
-          });
-        }
+      for (const toExplodeTarget of foundNestedDeps.values()) {
+        exploded.push({
+          target: toExplodeTarget,
+          source: uncleanEdge.source
+        });
       }
     } else {
       exploded.push(uncleanEdge);
@@ -90,15 +79,15 @@ export function gatherEdges(
     } else {
       const moduleName = cleanWebpackMagicFiles(module.name);
       for (const reason of module.reasons || []) {
-        if (reason.moduleName == null) {
+        const importer = reason.resolvedModule ?? reason.moduleName;
+        if (importer == null) {
           continue;
         }
-
-        const reasonModuleName = cleanWebpackMagicFiles(reason.moduleName);
+        const reasonModuleName = cleanWebpackMagicFiles(importer);
         if (!lookupMap.has(`${moduleName}|${reasonModuleName}`)) {
           edges.push({
             source: reasonModuleName,
-            target: moduleName,
+            target: moduleName
           });
           lookupMap.add(`${moduleName}|${reasonModuleName}`);
         }
