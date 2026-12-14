@@ -82,7 +82,7 @@ const directoryProps = {
 };
 
 type Props = {
-  download: React.JSX.Element;
+  download: JSX.Element;
   rollups?: ProcessedImportState["rollups"];
 };
 

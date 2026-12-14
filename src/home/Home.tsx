@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Switch } from "react-router-dom";
 import React from "react";
 import Resolve from "../resolve/Resolve";
 import { ImportResolveState, ImportHistory, ImportTypes } from "../types";
@@ -58,97 +58,108 @@ export default function Home(props: Props) {
       <section
         style={{ background: "var(--grey200)", color: "var(--grey900)" }}
       >
-        <Routes>
-          <Route
-            path=":importer/*"
-            element={
-              <div className="left-panel">
-                <div
-                  className="inner-border vertical-center"
-                  style={{ borderRight: `3px solid var(--grey300)` }}
-                >
-                  <h2>Step 2</h2>
-                </div>
+        <Switch>
+          <Route path="/:importer">
+            <div className="left-panel">
+              <div
+                className="inner-border vertical-center"
+                style={{ borderRight: `3px solid var(--grey300)` }}
+              >
+                <h2>Step 2</h2>
               </div>
-            }
-          />
-        </Routes>
+            </div>
+          </Route>
+        </Switch>
 
         <div className="col-container">
           <div className="right-col upload">
             <div className="padding">
-              <Routes>
+              <Switch>
                 <Route
-                  path="webpack/*"
-                  element={
-                    <Importer
-                      graphFileName="stats.json"
-                      history={history}
-                      importType={ImportTypes.WEBPACK}
-                    />
-                  }
+                  path="/webpack"
+                  component={(h: { history: History }) => {
+                    return (
+                      <Importer
+                        graphFileName="stats.json"
+                        history={h.history as any}
+                        importType={ImportTypes.WEBPACK}
+                      />
+                    );
+                  }}
                 />
                 <Route
-                  path="rspack/*"
-                  element={
-                    <Importer
-                      graphFileName="stats.json"
-                      history={history}
-                      importType={ImportTypes.RSPACK}
-                    />
-                  }
+                  path="/rspack"
+                  component={(h: { history: History }) => {
+                    return (
+                      <Importer
+                        graphFileName="stats.json"
+                        history={h.history as any}
+                        importType={ImportTypes.RSPACK}
+                      />
+                    );
+                  }}
                 />
                 <Route
-                  path="create-react-app/*"
-                  element={
-                    <Importer
-                      graphFileName="stats.json"
-                      history={history}
-                      importType={ImportTypes.CRA}
-                    />
-                  }
+                  path="/create-react-app"
+                  component={(h: { history: History }) => {
+                    return (
+                      <Importer
+                        graphFileName="stats.json"
+                        history={h.history as any}
+                        importType={ImportTypes.CRA}
+                      />
+                    );
+                  }}
                 />
                 <Route
-                  path="rollup/*"
-                  element={
-                    <Importer
-                      importType={ImportTypes.ROLLUP}
-                      graphFileName="graph.json"
-                      history={history}
-                    />
-                  }
+                  path="/rollup"
+                  component={(h: { history: History }) => {
+                    return (
+                      <Importer
+                        importType={ImportTypes.ROLLUP}
+                        graphFileName="graph.json"
+                        history={h.history as any}
+                      />
+                    );
+                  }}
                 />
                 <Route
-                  path="rome/*"
-                  element={
-                    <Importer
-                      importType={ImportTypes.ROME}
-                      graphFileName="bundlebuddy.json"
-                      history={history}
-                    />
-                  }
+                  path="/rome"
+                  component={(h: { history: History }) => {
+                    return (
+                      <Importer
+                        importType={ImportTypes.ROME}
+                        graphFileName="bundlebuddy.json"
+                        history={h.history as any}
+                      />
+                    );
+                  }}
                 />
                 <Route
-                  path="parcel/*"
-                  element={
-                    <Importer
-                      importType={ImportTypes.PARCEL}
-                      graphFileName="bundle-buddy.json"
-                      history={history}
-                    />
-                  }
+                  path="/parcel"
+                  component={(h: { history: History }) => {
+                    return (
+                      <Importer
+                        importType={ImportTypes.PARCEL}
+                        graphFileName="bundle-buddy.json"
+                        history={h.history as any}
+                      />
+                    );
+                  }}
                 />
                 <Route
-                  path="esbuild/*"
-                  element={
-                    <Importer
-                      importType={ImportTypes.ESBUILD}
-                      graphFileName="esbuild.json"
-                      history={history}
-                    />
-                  }
+                  path="/esbuild"
+                  component={(h: { history: History }) => {
+                    return (
+                      <Importer
+                        importType={ImportTypes.ESBUILD}
+                        graphFileName="esbuild.json"
+                        history={h.history as any}
+                      />
+                    );
+                  }}
                 />
-              </Routes>
+              </Switch>
             </div>
           </div>
         </div>
@@ -165,7 +176,7 @@ export default function Home(props: Props) {
           </div>
           <div className="right-panel">
             <Resolve
-              history={history}
+              history={history as any}
               graphEdges={graphEdges}
               processedBundle={processedSourceMap}
               sourceMapFileTransform={sourceMapFileTransform}
