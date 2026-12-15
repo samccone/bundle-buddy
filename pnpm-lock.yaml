@@ -26,9 +26,6 @@ importers:
       react-dom:
         specifier: ^16.6.1
         version: 16.14.0(react@16.14.0)
-      react-table:
-        specifier: ^7.1.0
-        version: 7.8.0(react@16.14.0)
       source-map:
         specifier: 0.7.3
         version: 0.7.3
@@ -48,9 +45,6 @@ importers:
       '@types/react-dom':
         specifier: ^16.0.11
         version: 16.9.25(@types/react@16.14.72)
-      '@types/react-table':
-        specifier: ^7.0.18
-        version: 7.7.20
       '@vitejs/plugin-react':
         specifier: ^6.3.0
         version: 6.3.1(vite@8.4.3(@types/node@24.19.5))
@@ -247,9 +241,6 @@ packages:
     resolution: {integrity: sha512-ZK//eAPhwft9Ul2/Zj+6O11YR6L4JX0J2sVeBC9Ft7x7HFN7xk7yUV/zDxqV6rjvqgl6r8Dq7oQImxtyf/Mzcw==}
     peerDependencies:
       '@types/react': ^16.0.0
-
-  '@types/react-table@7.7.20':
-    resolution: {integrity: sha512-ahMp4pmjVlnExxNwxyaDrFgmKxSbPwU23sGQw2gJK4EhCvnvmib2s/O/+y1dfV57dXOwpr2plfyBol+vEHbi2w==}
 
   '@types/react@16.14.72':
     resolution: {integrity: sha512-YnzoKX3nMK5jClGyyM9yMmMTeDLf1Kbl11Ib6hH73WjPmjo8KQRINQK9DIeEJ2Sn0008l+4dskX9fqwJSgNTsw==}
@@ -539,11 +530,6 @@ packages:
 
   react-is@16.13.1:
     resolution: {integrity: sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==}
-
-  react-table@7.8.0:
-    resolution: {integrity: sha512-hNaz4ygkZO4bESeFfnfOft73iBUj8K5oKi1EcSHPAibEydfsX2MyU6Z8KCr3mv3C9Kqqh71U+DhZkFvibbnPbA==}
-    peerDependencies:
-      react: ^16.8.3 || ^17.0.0-0 || ^18.0.0
 
   react@16.14.0:
     resolution: {integrity: sha512-0X2CImDkJGApiAlcf0ODKIneSwBPhqJawOa5wCtKbu7ZECrmS26NvtSILynQ66cgkT/RJ4LidJOc3bUESwmU8g==}
@@ -854,10 +840,6 @@ snapshots:
     dependencies:
       '@types/react': 16.14.72
 
-  '@types/react-table@7.7.20':
-    dependencies:
-      '@types/react': 16.14.72
-
   '@types/react@16.14.72':
     dependencies:
       '@types/prop-types': 15.7.15
@@ -1103,10 +1085,6 @@ snapshots:
       scheduler: 0.19.1
 
   react-is@16.13.1: {}
-
-  react-table@7.8.0(react@16.14.0):
-    dependencies:
-      react: 16.14.0
 
   react@16.14.0:
     dependencies:

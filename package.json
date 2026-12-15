@@ -14,7 +14,6 @@
     "pako": "^1.0.11",
     "react": "^16.6.1",
     "react-dom": "^16.6.1",
-    "react-table": "^7.1.0",
     "source-map": "0.7.3"
   },
   "devDependencies": {
@@ -23,7 +22,6 @@
     "@types/pako": "^1.0.1",
     "@types/react": "^16.7.18",
     "@types/react-dom": "^16.0.11",
-    "@types/react-table": "^7.0.18",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.3",

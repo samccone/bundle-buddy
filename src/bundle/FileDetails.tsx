@@ -1,177 +1,68 @@
-import React, { useMemo } from "react";
-import { useTable, useSortBy } from "react-table";
+import React, { useMemo, useState } from "react";
 
 import { getCSSPercent, getFileSize } from "./stringFormats";
 import { ProcessedImportState, TrimmedDataNode } from "../types";
 import Treemap from "./Treemap";
 
-type Column = {
-  value: number;
-  row: { original: TrimmedDataNode };
-};
+type SortKey =
+  | "text"
+  | "totalBytes"
+  | "requires"
+  | "transitiveRequires"
+  | "transitiveRequiresSize"
+  | "requiredBy"
+  | "transitiveRequiredBy";
 
-type Maxes = {
-  totalBytes: number;
-  requires: number;
-  requiredBy: number;
-  transitiveRequiresSize: number;
-  transitiveRequiredBy: number;
-  transitiveRequires: number;
-};
+const NUMERIC_COLUMNS: ReadonlyArray<{
+  id: Exclude<SortKey, "text">;
+  header: string;
+  minWidth: number;
+  getValue: (d: TrimmedDataNode) => number;
+  format?: (value: number) => string;
+}> = [
+  {
+    id: "totalBytes",
+    header: "File Size",
+    minWidth: 150,
+    getValue: (d) => d.totalBytes,
+  },
+  {
+    id: "requires",
+    header: "Direct Imports",
+    minWidth: 25,
+    getValue: (d) => d.requires.length,
+  },
+  {
+    id: "transitiveRequires",
+    header: "Indirect Imports",
+    minWidth: 25,
+    getValue: (d) => d.transitiveRequires.length - d.requires.length,
+  },
+  {
+    id: "transitiveRequiresSize",
+    header: "All Imported Size",
+    minWidth: 50,
+    getValue: (d) => d.transitiveRequiresSize,
+    format: getFileSize,
+  },
+  {
+    id: "requiredBy",
+    header: "Directly Imported By",
+    minWidth: 25,
+    getValue: (d) => d.requiredBy.length,
+  },
+  {
+    id: "transitiveRequiredBy",
+    header: "Indirectly Imported By",
+    minWidth: 25,
+    getValue: (d) => d.transitiveRequiredBy.length - d.requiredBy.length,
+  },
+];
 
-function getColumns(
-  directoryColors: Props["directoryColors"],
-  data: TrimmedDataNode[],
-  total?: number
-) {
-  const maxes = {
-    totalBytes: 0,
-    requires: 0,
-    requiredBy: 0,
-    transitiveRequiresSize: 0,
-    transitiveRequiredBy: 0,
-    transitiveRequires: 0,
-  };
-
-  data.forEach((d) => {
-    maxes.totalBytes = Math.max(maxes.totalBytes, d.totalBytes);
-    maxes.transitiveRequiresSize = Math.max(
-      maxes.transitiveRequiresSize,
-      d.transitiveRequiresSize
-    );
-    maxes.requires = Math.max(maxes.requires, d.requires.length);
-    maxes.transitiveRequires = Math.max(
-      maxes.transitiveRequires,
-      d.transitiveRequires.length - d.requires.length
-    );
-    maxes.requiredBy = Math.max(maxes.requiredBy, d.requiredBy.length);
-    maxes.transitiveRequiredBy = Math.max(
-      maxes.transitiveRequiredBy,
-      d.transitiveRequiredBy.length - d.requiredBy.length
-    );
-  });
-
-  function getBar(
-    // d: Column,
-    d: any,
-    accessor: (d: TrimmedDataNode) => number,
-    id: keyof Maxes
-  ) {
-    return (
-      <div
-        style={{
-          // background: directoryColors[d.row.original.directory] || "black",
-          background: `var(--grey500)`,
-          height: 8,
-          width: d.value ? getCSSPercent(d.value / maxes[id]) : "0px",
-          position: "relative",
-          top: 15,
-          left: getCSSPercent(maxes[id] - accessor(d.row.original), maxes[id]),
-        }}
-      />
-    );
-  }
-
-  return [
-    {
-      accessor: "text" as any,
-      Header: "Name",
-      className: "name",
-      Cell: (d: Column) => {
-        return <span className="name">{d.value}</span>;
-      },
-    },
-    {
-      id: "totalBytes",
-      accessor: (d: TrimmedDataNode) => d.totalBytes,
-      Header: "File Size",
-      minWidth: 150,
-      label: (d: Column) => (
-        <div className="flex">
-          <div style={{ minWidth: "30%" }} className="relative">
-            <span
-              style={{ fontSize: 12, position: "absolute", top: -10, right: 0 }}
-            >
-              <b>{getCSSPercent(d.value, total)}</b>
-            </span>
-          </div>
-          <div className="relative" style={{ minWidth: "70%" }}>
-            <span
-              style={{ fontSize: 12, position: "absolute", top: -10, right: 0 }}
-            >
-              {getFileSize(d.value)}
-            </span>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "requires",
-      accessor: (d: TrimmedDataNode) => d.requires.length,
-      Header: "Direct Imports",
-      minWidth: 25,
-    },
-    {
-      id: "transitiveRequires",
-      accessor: (d: TrimmedDataNode) =>
-        d.transitiveRequires.length - d.requires.length,
-      Header: "Indirect Imports",
-      minWidth: 25,
-    },
-    {
-      id: "transitiveRequiresSize",
-      accessor: (d: TrimmedDataNode) => d.transitiveRequiresSize,
-      Header: "All Imported Size",
-      minWidth: 50,
-      format: (d: Column) => getFileSize(d.value),
-    },
-    {
-      id: "requiredBy",
-      accessor: (d: TrimmedDataNode) => d.requiredBy.length,
-      Header: "Directly Imported By",
-      minWidth: 25,
-    },
-
-    {
-      id: "transitiveRequiredBy",
-      accessor: (d: TrimmedDataNode) =>
-        d.transitiveRequiredBy.length - d.requiredBy.length,
-      Header: "Indirectly Imported By",
-      minWidth: 25,
-    },
-  ].map((d, i) => {
-    return {
-      ...d,
-      sortDescFirst: i === 0 ? false : true,
-      Cell:
-        d.Cell ||
-        ((c: Column) => {
-          return (
-            <div className="relative">
-              {getBar(c, d.accessor, d.id as keyof Maxes)}
-
-              {d.label ? (
-                d.label(c)
-              ) : (
-                <span
-                  style={{
-                    fontSize: 12,
-                    position: "absolute",
-                    top: 0,
-                    right: 0,
-                  }}
-                >
-                  <span className="right">
-                    {d.format ? d.format(c) : !c.value ? "--" : c.value}
-                  </span>
-                </span>
-              )}
-            </div>
-          );
-        }),
-    };
-  });
-}
+const HEADERS: ReadonlyArray<{ id: SortKey; header: string }> = [
+  { id: "text", header: "Name" },
+  ...NUMERIC_COLUMNS,
+];
 
 type Props = {
   total?: number;
@@ -195,38 +86,45 @@ export default function FileDetails(props: Props) {
   } = props;
   const { nodes = [] } = network;
 
-  const columns = useMemo(() => getColumns(directoryColors, nodes, total), [
-    directoryColors,
-    nodes,
-    total,
-  ]);
-
-  const data = useMemo(() => nodes, [nodes]);
-
-  const {
-    getTableProps,
-    getTableBodyProps,
-    headerGroups,
-    rows,
-    prepareRow,
-  } = useTable(
-    {
-      columns: columns,
-      data,
-      defaultCanSort: true,
-      disableSortRemove: true,
-      initialState: { sortBy: [{ id: "totalBytes", desc: true }] } as any,
-    } as any,
-    useSortBy
+  const maxes = useMemo(
+    () =>
+      NUMERIC_COLUMNS.map((col) =>
+        nodes.reduce((max, d) => Math.max(max, col.getValue(d)), 0)
+      ),
+    [nodes]
   );
+  const [sort, setSort] = useState<{ id: SortKey; desc: boolean }>({
+    id: "totalBytes",
+    desc: true,
+  });
+
+  const rows = useMemo(() => {
+    const dir = sort.desc ? -1 : 1;
+    if (sort.id === "text") {
+      return [...nodes].sort((a, b) => {
+        const la = a.text.toLowerCase();
+        const lb = b.text.toLowerCase();
+        return (la < lb ? -1 : la > lb ? 1 : 0) * dir;
+      });
+    }
+    const col =
+      NUMERIC_COLUMNS.find((c) => c.id === sort.id) ?? NUMERIC_COLUMNS[0];
+    return [...nodes].sort((a, b) => (col.getValue(a) - col.getValue(b)) * dir);
+  }, [nodes, sort]);
+
+  function toggleSort(id: SortKey) {
+    setSort((prev) =>
+      prev.id === id ? { id, desc: !prev.desc } : { id, desc: id !== "text" }
+    );
+  }
 
   const selectedNode = nodes.find((d) => d.id === selected);
 
   return (
-    <table {...getTableProps()} className="Table">
+    <table className="Table">
       <thead>
         <tr>
-          <th className="top" scope="colgroup" colSpan={columns.length}>
+          <th className="top" scope="colgroup" colSpan={HEADERS.length}>
             <Treemap
               hierarchy={hierarchy}
               bgColorsMap={directoryColors}
@@ -236,83 +134,122 @@ export default function FileDetails(props: Props) {
             />
           </th>
         </tr>
-        {headerGroups.map((headerGroup) => (
-          <tr {...headerGroup.getHeaderGroupProps()}>
-            {headerGroup.headers.map((column) => (
+        <tr>
+          {HEADERS.map((column) => {
+            const isSorted = sort.id === column.id;
+            return (
               <th
+                key={column.id}
                 className="bottom"
-                {...column.getHeaderProps(
-                  (column as any).getSortByToggleProps()
-                )}
                 scope="col"
+                style={{ cursor: "pointer" }}
+                title="Toggle SortBy"
+                aria-sort={
+                  isSorted ? (sort.desc ? "descending" : "ascending") : "none"
+                }
+                onClick={() => toggleSort(column.id)}
               >
-                {column.render("Header")}
+                {column.header}
                 <span>
-                  {(column as any).isSorted ? (
-                    (column as any).isSortedDesc ? (
-                      <svg
-                        height="12"
-                        width="12"
-                        viewBox="-4 -4 16 16"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <g fill="#4e5a6a">
-                          <polygon
-                            fill="#4e5a6a"
-                            points="6 5.882 2.148 2.03 0.074 4.104 6 10.03 11.926 4.104 9.852 2.03 6 5.882"
-                          />
-                        </g>
-                      </svg>
-                    ) : (
-                      <svg
-                        height="12"
-                        width="12"
-                        viewBox="-4 -4 16 16"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <g fill="#4e5a6a">
-                          <polygon
-                            fill="#4e5a6a"
-                            points="0 7.92 2.1 10.02 6 6.12 9.9 10.02 12 7.92 6 1.92 0 7.92"
-                          />
-                        </g>
-                      </svg>
-                    )
-                  ) : (
-                    ""
+                  {isSorted && (
+                    <svg
+                      aria-hidden="true"
+                      height="12"
+                      width="12"
+                      viewBox="-4 -4 16 16"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <g fill="#4e5a6a">
+                        <polygon
+                          fill="#4e5a6a"
+                          points={
+                            sort.desc
+                              ? "6 5.882 2.148 2.03 0.074 4.104 6 10.03 11.926 4.104 9.852 2.03 6 5.882"
+                              : "0 7.92 2.1 10.02 6 6.12 9.9 10.02 12 7.92 6 1.92 0 7.92"
+                          }
+                        />
+                      </g>
+                    </svg>
                   )}
                 </span>
               </th>
-            ))}
-          </tr>
-        ))}
+            );
+          })}
+        </tr>
       </thead>
-      <tbody {...getTableBodyProps()}>
-        {rows.map((row: any) => {
-          prepareRow(row);
-          const id = row.original.id;
+      <tbody>
+        {rows.map((row) => {
+          const id = row.id;
           return (
             <tr
-              {...row.getRowProps()}
+              key={id}
               className={`pointer ${id === selected ? "paper selected" : ""} `}
               onClick={() => {
                 if (id === selected) changeSelected(null);
                 else changeSelected(id);
               }}
             >
-              {row.cells.map((cell: any) => {
+              <td style={{ background: directoryColors[row.directory] }}>
+                <span className="name">{row.text}</span>
+              </td>
+              {NUMERIC_COLUMNS.map((col, i) => {
+                const value = col.getValue(row);
+                const max = maxes[i];
                 return (
-                  <td
-                    {...cell.getCellProps()}
-                    style={{
-                      minWidth: cell.column.minWidth,
-                      background:
-                        cell.column.Header === "Name"
-                          ? directoryColors[cell.row.original.directory]
-                          : undefined,
-                    }}
-                  >
-                    {cell.render("Cell")}
+                  <td key={col.id} style={{ minWidth: col.minWidth }}>
+                    <div className="relative">
+                      <div
+                        style={{
+                          background: `var(--grey500)`,
+                          height: 8,
+                          width: value ? getCSSPercent(value / max) : "0px",
+                          position: "relative",
+                          top: 15,
+                          left: getCSSPercent(max - value, max),
+                        }}
+                      />
+                      {col.id === "totalBytes" ? (
+                        <div className="flex">
+                          <div style={{ minWidth: "30%" }} className="relative">
+                            <span
+                              style={{
+                                fontSize: 12,
+                                position: "absolute",
+                                top: -10,
+                                right: 0,
+                              }}
+                            >
+                              <b>{getCSSPercent(value, total)}</b>
+                            </span>
+                          </div>
+                          <div className="relative" style={{ minWidth: "70%" }}>
+                            <span
+                              style={{
+                                fontSize: 12,
+                                position: "absolute",
+                                top: -10,
+                                right: 0,
+                              }}
+                            >
+                              {getFileSize(value)}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: 12,
+                            position: "absolute",
+                            top: 0,
+                            right: 0,
+                          }}
+                        >
+                          <span className="right">
+                            {col.format ? col.format(value) : !value ? "--" : value}
+                          </span>
+                        </span>
+                      )}
+                    </div>
                   </td>
                 );
               })}
