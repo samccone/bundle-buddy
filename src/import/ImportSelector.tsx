@@ -128,26 +128,6 @@ class ImportSelector extends Component {
               </button>
             </Link>
             <Link
-              to="/rome"
-              aria-label="rome project import"
-              className="no-link-underline "
-            >
-              <button
-                aria-hidden
-                tabIndex={-1}
-                className={`type-button project-import rome-import`}
-              >
-                <img
-                  width="31px"
-                  height="36px"
-                  alt="rome logo"
-                  src="/img/rome_logo.png"
-                  className="rome-logo"
-                />{" "}
-                <span>Rome</span>
-              </button>
-            </Link>
-            <Link
               to="/parcel"
               aria-label="parcel project import"
               className="no-link-underline "

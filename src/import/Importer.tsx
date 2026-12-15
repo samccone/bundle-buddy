@@ -477,23 +477,6 @@ buildEnd() {
           </code>
         </div>
       );
-    } else if (type === ImportTypes.ROME) {
-      instructions = (
-        <div>
-          <p>
-            Run the <code>bundle</code> command of rome to generate the
-            sourcemap files and bundlebuddy.json for your project
-          </p>
-          <code>
-            <pre>rome bundle .</pre>
-          </code>
-          <button
-            onClick={() => toClipboard("devtool: 'source-map'")}
-            className="copy-button"
-            aria-label="Copy sourcemap snippet to clipboard"
-          />
-        </div>
-      );
     } else if (type === ImportTypes.PARCEL) {
       instructions = (
         <div>
