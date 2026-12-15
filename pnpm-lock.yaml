@@ -42,9 +42,6 @@ importers:
       '@types/d3-scale':
         specifier: 2.2.0
         version: 2.2.0
-      '@types/google-protobuf':
-        specifier: ^3.2.7
-        version: 3.15.12
       '@types/history':
         specifier: ^4.7.5
         version: 4.7.11
@@ -69,15 +66,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.0
         version: 6.3.1(vite@8.4.3(@types/node@24.19.5))
-      google-protobuf:
-        specifier: ^3.6.1
-        version: 3.21.4
       jsdom:
         specifier: ^31.0.1
         version: 31.3.0
-      ts-protoc-gen:
-        specifier: ^0.9.0
-        version: 0.9.0
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -259,9 +250,6 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
-  '@types/google-protobuf@3.15.12':
-    resolution: {integrity: sha512-40um9QqwHjRS92qnOaDpL7RmDK15NuZYo9HihiJRbYkMQZlWnuH8AdvbMy8/o6lgLmKbDUKa+OALCltHdbOTpQ==}
-
   '@types/history@4.7.11':
     resolution: {integrity: sha512-qjDJRrmvBMiTx+jyLxvLfJU7UznFuokDv4f3WRuriHKERccVpFU+8XMQUAbDzoiJCsmexxRExQeMwwCdamSKDA==}
 
@@ -409,9 +397,6 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
-
-  google-protobuf@3.21.4:
-    resolution: {integrity: sha512-MnG7N936zcKTco4Jd2PX2U96Kf9PxygAPKBug+74LHzmHXmceN16MmRcdgZv+DGef/S9YvQAfRsNCn4cjf9yyQ==}
 
   history@4.10.1:
     resolution: {integrity: sha512-36nwAD620w12kuzPAsyINPWJqlNbij+hpK1k9XRloDtym8mxzGYl2c17LnV6IAGB2Dmg4tEa7G7DlawS0+qjew==}
@@ -673,10 +658,6 @@ packages:
     resolution: {integrity: sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg==}
     engines: {node: ^22.14.0 || >=24.0.0}
 
-  ts-protoc-gen@0.9.0:
-    resolution: {integrity: sha512-cFEUTY9U9o6C4DPPfMHk2ZUdIAKL91hZN1fyx5Stz3g56BDVOC7hk+r5fEMCAGaaIgi2akkT1a2hrxu1wo2Phg==}
-    hasBin: true
-
   tslib@1.14.1:
     resolution: {integrity: sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==}
 
@@ -928,8 +909,6 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@types/google-protobuf@3.15.12': {}
-
   '@types/history@4.7.11': {}
 
   '@types/node@24.19.5':
@@ -1055,8 +1034,6 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
-
-  google-protobuf@3.21.4: {}
 
   history@4.10.1:
     dependencies:
@@ -1324,8 +1301,6 @@ snapshots:
   tr46@7.0.0:
     dependencies:
       punycode: 2.3.1
-
-  ts-protoc-gen@0.9.0: {}
 
   tslib@1.14.1: {}
 
