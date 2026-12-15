@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
 import React, { Suspense, lazy } from "react";
 import Header from "./Header";
-import TestProcess from "./TestProcess";
 import ErrorBoundry from "./ErrorBoundry";
 import { Location } from "history";
 import {
@@ -13,6 +12,9 @@ import { stateFromProcessedKey, stateFromResolveKey } from "./routes";
 
 const Bundle = lazy(() => import("./bundle/Bundle"));
 const Home = lazy(() => import("./home/Home"));
+const DevPreview = import.meta.env.DEV
+  ? lazy(() => import("./dev/Preview"))
+  : null;
 
 export default function App() {
   return (
@@ -52,17 +54,12 @@ export default function App() {
                   }}
                 />
 
-                {/* TODO remove this test route */}
-                <Route
-                  path="/testProcess"
-                  component={({
-                    location,
-                  }: {
-                    location: Location<ProcessedImportState>;
-                  }) => {
-                    return <TestProcess />;
-                  }}
-                />
+                {DevPreview && (
+                  <Route
+                    path="/dev"
+                    render={(props) => <DevPreview {...props} />}
+                  />
+                )}
 
                 <Route
                   path="/"

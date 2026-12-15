@@ -41,7 +41,9 @@ export async function processImports(opts: {
         opts.sourceMapContents[bundleName]
       );
     } catch (e) {
-      ret.sourceMapProcessError = new Error(humanizeSourceMapImportError(e));
+      ret.sourceMapProcessError = new Error(
+        humanizeSourceMapImportError(e instanceof Error ? e : new Error(String(e)))
+      );
     }
   }
 
@@ -66,7 +68,9 @@ export async function processImports(opts: {
       ret.processedGraph = opts.graphEdges;
     }
   } catch (e) {
-    ret.graphProcessError = new Error(humanizeGraphProcessError(e));
+    ret.graphProcessError = new Error(
+      humanizeGraphProcessError(e instanceof Error ? e : new Error(String(e)))
+    );
   }
 
   return ret;

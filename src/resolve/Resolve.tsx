@@ -157,7 +157,7 @@ class Resolve extends Component<ResolveProps, ResolveState> {
         try {
           return aTransform(v);
         } catch (e) {
-          lastError = e;
+          lastError = e instanceof Error ? e : new Error(String(e));
           return v;
         }
       })
@@ -167,7 +167,7 @@ class Resolve extends Component<ResolveProps, ResolveState> {
         try {
           return bTransform(v);
         } catch (e) {
-          lastError = e;
+          lastError = e instanceof Error ? e : new Error(String(e));
           return v;
         }
       })

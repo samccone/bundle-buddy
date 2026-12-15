@@ -5,7 +5,7 @@ import { ReportErrorUri } from "./report_error";
 class ErrorBoundry extends Component<{}, { error: Error | null }> {
   constructor(props: {}) {
     super(props);
-    if (process.env.NODE_ENV === "production") {
+    if (import.meta.env.PROD) {
       Sentry.init({
         dsn: "https://9e475abe454047779775876c0d1af187@sentry.io/1365297"
       });
@@ -18,7 +18,7 @@ class ErrorBoundry extends Component<{}, { error: Error | null }> {
   }
 
   componentDidCatch(error: Error, errorInfo: any) {
-    if (process.env.NODE_ENV === "production") {
+    if (import.meta.env.PROD) {
       Sentry.withScope(scope => {
         Object.keys(errorInfo).forEach(key => {
           scope.setExtra(key, errorInfo[key]);

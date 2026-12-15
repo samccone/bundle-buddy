@@ -25,9 +25,7 @@ SOFTWARE.
 
 /* eslint-disable no-param-reassign */
 import React, { Fragment, useMemo } from "react";
-import PropTypes from "prop-types"; // eslint-disable-line import/no-extraneous-dependencies
 import { treemap, treemapBinary } from "d3-hierarchy";
-import {} from "d3-hierarchy";
 
 function canDisplay(node) {
   const width = node.x1 - node.x0;
@@ -134,16 +132,6 @@ export default function TreemapComponent({
       </Fragment>
     ));
 }
-
-TreemapComponent.propTypes = {
-  root: PropTypes.object.isRequired, // eslint-disable-line react/forbid-prop-types
-  width: PropTypes.number.isRequired,
-  height: PropTypes.number.isRequired,
-  padding: PropTypes.arrayOf(PropTypes.number),
-  nodeComponent: PropTypes.func,
-  zoomed: PropTypes.string,
-  tile: PropTypes.func.isRequired,
-};
 
 TreemapComponent.defaultProps = {
   zoomed: null,
