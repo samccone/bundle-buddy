@@ -26,8 +26,6 @@ class ImportSelector extends Component<{ history: ImportHistory }> {
     this.props.history.push("/bundle", storeProcessedState(previousState));
   }
 
-  state: never;
-
   render() {
     return (
       <div>

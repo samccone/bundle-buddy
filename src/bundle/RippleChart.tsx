@@ -262,7 +262,7 @@ export default function RippleChart(props: Props) {
   const primaryRadius = radiusScale(selectedNode.totalBytes);
 
   let showEdges: Imported[] = [];
-  let showNodes: { id: string; anchor: string }[] = [];
+  let showNodes: { id: string; anchor: "start" | "end" }[] = [];
   if (hover) {
     showEdges = nextLevelEdges.filter(
       (d) => d.imported === hover || d.fileName === hover
@@ -274,7 +274,7 @@ export default function RippleChart(props: Props) {
           p: {
             [key: string]: {
               id: string;
-              anchor: string;
+              anchor: "start" | "end";
             };
           },
           c

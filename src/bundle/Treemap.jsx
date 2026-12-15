@@ -23,11 +23,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
  */
 
-import React, { Fragment, useState, useMemo } from "react";
+import React, { Fragment, useState, useEffect, useMemo } from "react";
 import { stratify } from "d3-hierarchy";
 import TreemapComponent from "./TreemapComponent";
 import { getFileSize } from "./stringFormats";
-import useWindowSize from "@rehooks/window-size";
+
+function getWindowSize() {
+  return { innerHeight: window.innerHeight, innerWidth: window.innerWidth };
+}
+
+function useWindowSize() {
+  const [size, setSize] = useState(getWindowSize);
+  useEffect(() => {
+    const onResize = () => setSize(getWindowSize());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return size;
+}
 
 function getHandleClick(changeSelected, setZoom) {
   return (zoomed, node) => {
