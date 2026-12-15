@@ -8,13 +8,13 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@sentry/browser": "^4.4.2",
     "d3-hierarchy": "1.1.9",
     "d3-scale": "2.1.2",
     "pako": "^1.0.11",
     "react": "^16.6.1",
-    "react-dom": "^16.6.1",
-    "source-map": "0.7.3"
+    "react-dom": "^16.6.1"
   },
   "devDependencies": {
     "@types/d3-scale": "2.2.0",
