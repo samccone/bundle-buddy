@@ -1,15 +1,30 @@
-import * as pako from "pako";
 import React, { Component } from "react";
-import { readFileAsText, readFileAsBinary } from "./file_reader";
-import { NavLink as Link } from "react-router-dom";
-import { ImportHistory } from "../types";
-import { storeProcessedState } from "../routes";
+import { decompressJson } from "./compression";
+import { NavLink as Link } from "../routes/router";
+import { ProcessedImportState } from "../types";
+import { navigateToBundle } from "../routes";
 // noopener noreferrer
 
-class ImportSelector extends Component<{ history: ImportHistory }> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isProcessedImportState(
+  value: unknown
+): value is ProcessedImportState {
+  return (
+    isRecord(value) &&
+    isRecord(value.trimmedNetwork) &&
+    isRecord(value.rollups) &&
+    Array.isArray(value.duplicateNodeModules) &&
+    Array.isArray(value.hierarchy)
+  );
+}
+
+class ImportSelector extends Component {
   existingImportInput: React.RefObject<HTMLInputElement & { files: FileList }>;
 
-  constructor(props: { history: ImportHistory }) {
+  constructor(props: {}) {
     super(props);
     this.existingImportInput = React.createRef();
   }
@@ -20,10 +35,11 @@ class ImportSelector extends Component<{ history: ImportHistory }> {
       return;
     }
 
-    const contents = await readFileAsBinary(file);
-    const inflated = pako.inflate(contents);
-    const previousState = JSON.parse(new TextDecoder().decode(inflated));
-    this.props.history.push("/bundle", storeProcessedState(previousState));
+    const previousState = await decompressJson(file);
+    if (!isProcessedImportState(previousState)) {
+      throw new Error("invalid project export");
+    }
+    navigateToBundle(previousState);
   }
 
   render() {

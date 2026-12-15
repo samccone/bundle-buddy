@@ -1,14 +1,8 @@
-import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
 import React, { Suspense, lazy } from "react";
 import Header from "./Header";
 import ErrorBoundry from "./ErrorBoundry";
-import { Location } from "history";
-import {
-  ImportResolveState,
-  ProcessedImportState,
-  ImportHistory,
-} from "./types";
-import { stateFromProcessedKey, stateFromResolveKey } from "./routes";
+import { getProcessedState, getResolveState } from "./routes";
+import { matchesPrefix, useLocation } from "./routes/router";
 
 const Bundle = lazy(() => import("./bundle/Bundle"));
 const Home = lazy(() => import("./home/Home"));
@@ -17,76 +11,44 @@ const DevPreview = import.meta.env.DEV
   : null;
 
 export default function App() {
+  const location = useLocation();
+
+  let page: React.ReactNode;
+  if (matchesPrefix(location.pathname, "/bundle")) {
+    const state = getProcessedState(location.state);
+    if (state == null) {
+      throw new Error("invalid state");
+    }
+
+    page = (
+      <div>
+        <Header />
+        <Bundle
+          trimmedNetwork={state.trimmedNetwork}
+          rollups={state.rollups}
+          duplicateNodeModules={state.duplicateNodeModules}
+          hierarchy={state.hierarchy}
+        />
+      </div>
+    );
+  } else if (DevPreview && matchesPrefix(location.pathname, "/dev")) {
+    page = <DevPreview />;
+  } else {
+    page = (
+      <Home
+        pathname={location.pathname}
+        resolveState={getResolveState(location.state)}
+      />
+    );
+  }
+
   return (
-    <Router>
-      <ErrorBoundry>
-        <div className="App">
-          <div className="Page">
-            <Suspense fallback={<div>Loading...</div>}>
-              <Switch>
-                <Route
-                  path="/bundle"
-                  component={({
-                    location,
-                  }: {
-                    location: Location<ProcessedImportState>;
-                  }) => {
-                    const state = stateFromProcessedKey(
-                      (location.state as any).key
-                    );
-                    if (state == null) {
-                      throw new Error("invalid state");
-                    }
-
-                    let params = new URLSearchParams(location.search);
-                    return (
-                      <div>
-                        <Header />
-                        <Bundle
-                          trimmedNetwork={state.trimmedNetwork}
-                          rollups={state.rollups}
-                          duplicateNodeModules={state.duplicateNodeModules}
-                          selected={params.get("selected")}
-                          hierarchy={state.hierarchy}
-                        />
-                      </div>
-                    );
-                  }}
-                />
-
-                {DevPreview && (
-                  <Route
-                    path="/dev"
-                    render={(props) => <DevPreview {...props} />}
-                  />
-                )}
-
-                <Route
-                  path="/"
-                  component={(h: {
-                    location: Location<ImportResolveState>;
-                    history: ImportHistory;
-                  }) => {
-                    const state = stateFromResolveKey(
-                      ((h.location.state as any) || { key: "" }).key
-                    );
-
-                    return (
-                      <Home
-                        history={h.history}
-                        graphEdges={state?.graphEdges!}
-                        processedSourceMap={state?.processedSourceMap!}
-                        bundledFilesTransform={state?.bundledFilesTransform}
-                        graphFileTransform={state?.graphFileTransform}
-                      />
-                    );
-                  }}
-                />
-              </Switch>
-            </Suspense>
-          </div>
+    <ErrorBoundry>
+      <div className="App">
+        <div className="Page">
+          <Suspense fallback={<div>Loading...</div>}>{page}</Suspense>
         </div>
-      </ErrorBoundry>
-    </Router>
+      </div>
+    </ErrorBoundry>
   );
 }

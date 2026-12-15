@@ -1,10 +1,5 @@
 import { ProcessedBundle, BundledFiles } from "../types";
-
-import * as sourceMap from "source-map";
-
-(sourceMap.SourceMapConsumer as any).initialize({
-  "lib/mappings.wasm": "/mappings.wasm",
-});
+import { AnyMap, eachMapping } from "@jridgewell/trace-mapping";
 
 /**
  * Calculates the total size of the processed sourcemap's contents.
@@ -12,11 +7,9 @@ import * as sourceMap from "source-map";
  */
 export function getTotalSize(processedSourceMap: BundledFiles): number {
   return Object.values(processedSourceMap).reduce(
-    (a, b) => {
-      return { totalBytes: a.totalBytes + b.totalBytes };
-    },
-    { totalBytes: 0 }
-  ).totalBytes;
+    (sum, file) => sum + file.totalBytes,
+    0
+  );
 }
 
 /**
@@ -25,65 +18,34 @@ export function getTotalSize(processedSourceMap: BundledFiles): number {
  */
 export function calculateSourcemapFileContents(
   contents: string
-): Promise<ProcessedBundle> {
-  // TODO(samccone) fix typing when https://github.com/mozilla/source-map/pull/374 lands.
-  function onMapping(
-    cursor: { line: number; column: number },
-    processed: ProcessedBundle,
-    m: sourceMap.MappingItem & { lastGeneratedColumn?: number }
-  ) {
-    if (m.source == null) {
+): ProcessedBundle {
+  const map = new AnyMap(contents.replace(/^\)]}'[^\n]*\n/, ""));
+  const files: BundledFiles = {};
+  let totalBytes = 0;
+  let prevSource: string | null = null;
+  let prevLine = 0;
+  let prevCol = 0;
+
+  function flush(nextLine: number, nextCol: number) {
+    if (prevSource == null) {
       return;
     }
-
-    if (processed.files[m.source] == null) {
-      processed.files[m.source] = {
-        totalBytes: 0,
-      };
-    }
-
-    if (m.generatedLine == null) {
-      return;
-    }
-
-    // On newline reset cursor info
-    if (cursor.line !== m.generatedLine && m.generatedLine != null) {
-      cursor.line = m.generatedLine;
-      cursor.column = m.lastGeneratedColumn || 1;
-    } else {
-      // On non-newline update column cursor
-      cursor.column = m.lastGeneratedColumn || 1;
-    }
-
-    if (m.lastGeneratedColumn != null && m.lastGeneratedColumn !== -1) {
-      processed.files[m.source].totalBytes +=
-        m.lastGeneratedColumn - m.generatedColumn + 1;
-    } else {
-      // this seems to only happen when we encounter the last char on the line so add 1 char.
-      processed.files[m.source].totalBytes += 1;
-    }
+    const entry = (files[prevSource] ??= { totalBytes: 0 });
+    // Without the generated file we only know the last mapping on a line spans at least 1 char.
+    const delta = nextLine === prevLine ? nextCol - prevCol : 1;
+    entry.totalBytes += delta;
+    totalBytes += delta;
   }
 
-  return new Promise((res, rej) => {
-    sourceMap.SourceMapConsumer.with(contents, null, (consumer) => {
-      const processed: ProcessedBundle = {
-        totalBytes: 0,
-        files: {},
-      };
-      const cursor = { line: 1, column: 1 };
-      try {
-        consumer.computeColumnSpans();
-      } catch (e) {
-        rej(e);
-        return;
-      }
-
-      consumer.eachMapping((m) => onMapping(cursor, processed, m));
-      // Now sum up the total sizes for the graph.
-      processed.totalBytes = getTotalSize(processed.files);
-      res(processed);
-    }).catch((e) => rej(e));
+  eachMapping(map, (m) => {
+    flush(m.generatedLine, m.generatedColumn);
+    prevSource = m.source;
+    prevLine = m.generatedLine;
+    prevCol = m.generatedColumn;
   });
+  flush(0, 0);
+
+  return { files, totalBytes };
 }
 
 export function mergeProcessedBundles(processed: {
@@ -92,11 +54,9 @@ export function mergeProcessedBundles(processed: {
   const ret: ProcessedBundle = {
     files: {},
     totalBytes: Object.values(processed).reduce(
-      (a, b) => {
-        return { totalBytes: a.totalBytes + b.totalBytes };
-      },
-      { totalBytes: 0 }
-    ).totalBytes,
+      (sum, bundle) => sum + bundle.totalBytes,
+      0
+    ),
   };
 
   for (const bundleName of Object.keys(processed)) {

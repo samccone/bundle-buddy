@@ -1,17 +1,15 @@
 import React from "react";
 import ReactDOM from "react-dom";
-import { createMemoryHistory } from "history";
 import Resolve from "./Resolve";
-import { stateFromProcessedKey } from "../routes";
+import { getProcessedState } from "../routes";
 
 it("hides webpack/runtime files from unresolved list while keeping their bytes", () => {
-  const history = createMemoryHistory<{ key: string }>();
+  window.history.replaceState(null, "", "/");
   const div = document.createElement("div");
   document.body.appendChild(div);
   try {
     ReactDOM.render(
       <Resolve
-        history={history}
         graphEdges={[{ source: "src/index.js", target: "src/util.js" }]}
         processedBundle={{
           totalBytes: 570,
@@ -43,12 +41,8 @@ it("hides webpack/runtime files from unresolved list while keeping their bytes",
     }
     button.click();
 
-    expect(history.location.pathname).toBe("/bundle");
-    const key = history.location.state?.key;
-    if (!key) {
-      throw new Error("expected processed state key");
-    }
-    const processed = stateFromProcessedKey(key);
+    expect(window.location.pathname).toBe("/bundle");
+    const processed = getProcessedState(window.history.state);
     expect(processed?.rollups.value).toBe(570);
     expect(
       processed?.trimmedNetwork.nodes.find(
@@ -58,5 +52,6 @@ it("hides webpack/runtime files from unresolved list while keeping their bytes",
   } finally {
     ReactDOM.unmountComponentAtNode(div);
     div.remove();
+    window.history.replaceState(null, "", "/");
   }
 });

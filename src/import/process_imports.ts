@@ -37,7 +37,7 @@ export async function processImports(opts: {
     }
 
     try {
-      processed[bundleName] = await calculateSourcemapFileContents(
+      processed[bundleName] = calculateSourcemapFileContents(
         opts.sourceMapContents[bundleName]
       );
     } catch (e) {

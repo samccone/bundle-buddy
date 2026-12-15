@@ -1,34 +1,29 @@
-import * as pako from "pako";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import Header from "./Header";
 import Report from "./Report";
 import Analyze from "./Analyze";
 import "./bundle.css";
 
+import { compressJson } from "../import/compression";
 import { colors } from "../theme";
 import { ProcessedImportState } from "../types";
+import { push, useLocation } from "../routes/router";
 
-function storeSelected(selected?: string | null) {
+function storeSelected(selected: string | null) {
+  const url = new URL(window.location.href);
   if (selected) {
-    window.history.pushState(
-      { ...window.history.state, selected },
-      "",
-      selected
-        ? `${window.location.origin}${
-            window.location.pathname
-          }?selected=${encodeURIComponent(selected)}`
-        : `${window.location.origin}${window.location.pathname}`
-    );
+    url.searchParams.set("selected", selected);
+  } else {
+    url.searchParams.delete("selected");
+  }
+  const next = `${url.pathname}${url.search}`;
+  if (next !== `${window.location.pathname}${window.location.search}`) {
+    push(next, window.history.state);
   }
 }
 
-function download(props: Props) {
-  const deflate = new pako.Deflate({ level: 3 });
-  deflate.push(new TextEncoder().encode(JSON.stringify(props)).buffer, true);
-
-  const blob = new Blob([deflate.result as Uint8Array<ArrayBuffer>], {
-    type: "application/json",
-  });
+async function download(props: ProcessedImportState) {
+  const blob = await compressJson(props);
   const objectURL = URL.createObjectURL(blob);
   const a: HTMLAnchorElement = document.createElement("a");
   a.setAttribute("download", "bundle-buddy-share.json");
@@ -36,11 +31,7 @@ function download(props: Props) {
   a.click();
 }
 
-interface Props extends ProcessedImportState {
-  selected: string | null;
-}
-
-export function getDirectories(rollups: Props["rollups"]) {
+export function getDirectories(rollups: ProcessedImportState["rollups"]) {
   const directories = rollups.directories
     .sort((a, b) => b.totalBytes - a.totalBytes)
     .map((d) => d.name);
@@ -72,11 +63,9 @@ export function getDirectories(rollups: Props["rollups"]) {
   };
 }
 
-export default function Bundle(props: Props) {
+export default function Bundle(props: ProcessedImportState) {
   const { trimmedNetwork, rollups, hierarchy, duplicateNodeModules } = props;
-
-  const [selected, changeSelected] = useState(props.selected);
-  useEffect(() => storeSelected(selected), [selected]);
+  const selected = new URLSearchParams(useLocation().search).get("selected");
 
   const network = trimmedNetwork;
 
@@ -107,7 +96,7 @@ export default function Bundle(props: Props) {
         <Analyze
           total={rollups.value}
           network={network}
-          changeSelected={changeSelected}
+          changeSelected={storeSelected}
           hierarchy={hierarchy}
           directoryColors={directoryColors}
           svgDirectoryColors={svgDirectoryColors}

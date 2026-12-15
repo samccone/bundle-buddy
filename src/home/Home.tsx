@@ -1,24 +1,33 @@
-import { Route, Switch } from "react-router-dom";
 import React from "react";
 import Resolve from "../resolve/Resolve";
-import { ImportResolveState, ImportHistory, ImportTypes } from "../types";
+import { ImportResolveState, ImportTypes } from "../types";
 import Importer from "../import/Importer";
 import ImportSelector from "../import/ImportSelector";
 
 import "./home.css";
 
-interface Props extends ImportResolveState {
-  history: ImportHistory;
+const GRAPH_FILE_NAMES: Record<ImportTypes, string> = {
+  [ImportTypes.WEBPACK]: "stats.json",
+  [ImportTypes.RSPACK]: "stats.json",
+  [ImportTypes.CRA]: "stats.json",
+  [ImportTypes.ROLLUP]: "graph.json",
+  [ImportTypes.ROME]: "bundlebuddy.json",
+  [ImportTypes.PARCEL]: "bundle-buddy.json",
+  [ImportTypes.ESBUILD]: "esbuild.json",
+};
+
+function isImportType(value: string): value is ImportTypes {
+  return Object.hasOwn(GRAPH_FILE_NAMES, value);
 }
 
-export default function Home(props: Props) {
-  const {
-    graphEdges,
-    processedSourceMap,
-    bundledFilesTransform: sourceMapFileTransform,
-    graphFileTransform,
-    history,
-  } = props;
+interface Props {
+  pathname: string;
+  resolveState?: ImportResolveState;
+}
+
+export default function Home({ pathname, resolveState }: Props) {
+  const segment = pathname.split("/")[1] ?? "";
+  const importType = isImportType(segment) ? segment : undefined;
 
   return (
     <div id="home">
@@ -52,119 +61,38 @@ export default function Home(props: Props) {
         </div>
         <div className="right-panel">
           <p className="ft-18">Select the bundler you are using:</p>
-          <ImportSelector history={history} />
+          <ImportSelector />
         </div>
       </section>
       <section
         style={{ background: "var(--grey200)", color: "var(--grey900)" }}
       >
-        <Switch>
-          <Route path="/:importer">
-            <div className="left-panel">
-              <div
-                className="inner-border vertical-center"
-                style={{ borderRight: `3px solid var(--grey300)` }}
-              >
-                <h2>Step 2</h2>
-              </div>
+        {importType && (
+          <div className="left-panel">
+            <div
+              className="inner-border vertical-center"
+              style={{ borderRight: `3px solid var(--grey300)` }}
+            >
+              <h2>Step 2</h2>
             </div>
-          </Route>
-        </Switch>
+          </div>
+        )}
 
         <div className="col-container">
           <div className="right-col upload">
             <div className="padding">
-              <Switch>
-                <Route
-                  path="/webpack"
-                  component={(h: { history: History }) => {
-                    return (
-                      <Importer
-                        graphFileName="stats.json"
-                        history={h.history as any}
-                        importType={ImportTypes.WEBPACK}
-                      />
-                    );
-                  }}
+              {importType && (
+                <Importer
+                  key={importType}
+                  graphFileName={GRAPH_FILE_NAMES[importType]}
+                  importType={importType}
                 />
-                <Route
-                  path="/rspack"
-                  component={(h: { history: History }) => {
-                    return (
-                      <Importer
-                        graphFileName="stats.json"
-                        history={h.history as any}
-                        importType={ImportTypes.RSPACK}
-                      />
-                    );
-                  }}
-                />
-                <Route
-                  path="/create-react-app"
-                  component={(h: { history: History }) => {
-                    return (
-                      <Importer
-                        graphFileName="stats.json"
-                        history={h.history as any}
-                        importType={ImportTypes.CRA}
-                      />
-                    );
-                  }}
-                />
-                <Route
-                  path="/rollup"
-                  component={(h: { history: History }) => {
-                    return (
-                      <Importer
-                        importType={ImportTypes.ROLLUP}
-                        graphFileName="graph.json"
-                        history={h.history as any}
-                      />
-                    );
-                  }}
-                />
-                <Route
-                  path="/rome"
-                  component={(h: { history: History }) => {
-                    return (
-                      <Importer
-                        importType={ImportTypes.ROME}
-                        graphFileName="bundlebuddy.json"
-                        history={h.history as any}
-                      />
-                    );
-                  }}
-                />
-                <Route
-                  path="/parcel"
-                  component={(h: { history: History }) => {
-                    return (
-                      <Importer
-                        importType={ImportTypes.PARCEL}
-                        graphFileName="bundle-buddy.json"
-                        history={h.history as any}
-                      />
-                    );
-                  }}
-                />
-                <Route
-                  path="/esbuild"
-                  component={(h: { history: History }) => {
-                    return (
-                      <Importer
-                        importType={ImportTypes.ESBUILD}
-                        graphFileName="esbuild.json"
-                        history={h.history as any}
-                      />
-                    );
-                  }}
-                />
-              </Switch>
+              )}
             </div>
           </div>
         </div>
       </section>
-      {graphEdges && (
+      {resolveState && (
         <section style={{ color: "var(--grey900)" }}>
           <div className="left-panel">
             <div
@@ -176,11 +104,10 @@ export default function Home(props: Props) {
           </div>
           <div className="right-panel">
             <Resolve
-              history={history as any}
-              graphEdges={graphEdges}
-              processedBundle={processedSourceMap}
-              sourceMapFileTransform={sourceMapFileTransform}
-              graphFileTransform={graphFileTransform}
+              graphEdges={resolveState.graphEdges}
+              processedBundle={resolveState.processedSourceMap}
+              sourceMapFileTransform={resolveState.bundledFilesTransform}
+              graphFileTransform={resolveState.graphFileTransform}
             />
           </div>
         </section>

@@ -1,54 +1,48 @@
 import { ImportResolveState, ProcessedImportState } from "../types";
+import { push, replace } from "./router";
 
-function setItem(key: string, val: {}) {
-  (window as any)["_app"] = (window as any)["_app"] || {};
-  (window as any)["_app"][key] = val;
+type RouteKind = "resolve" | "bundle";
+
+let resolveState: ImportResolveState | undefined;
+let processedState: ProcessedImportState | undefined;
+
+function hasRouteKind(state: unknown, kind: RouteKind): boolean {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "route" in state &&
+    state.route === kind
+  );
 }
 
-function getItem(key: string) {
-  (window as any)["_app"] = (window as any)["_app"] || {};
-  return (window as any)["_app"][key];
+export function navigateToResolve(
+  to: string,
+  state: ImportResolveState,
+  options?: { replace?: boolean }
+) {
+  resolveState = state;
+  const route: { route: RouteKind } = { route: "resolve" };
+  if (options?.replace) {
+    replace(to, route);
+  } else {
+    push(to, route);
+  }
 }
 
-export function storeResolveState(state: ImportResolveState): { key: string } {
-  const key = toResolveKey();
-  setItem(key, state);
-  return { key };
+export function navigateToBundle(state: ProcessedImportState) {
+  processedState = state;
+  const route: { route: RouteKind } = { route: "bundle" };
+  push("/bundle", route);
 }
 
-function toResolveKey(): string {
-  return `/_/resolve`;
-}
-
-function toProcessedKey(): string {
-  return `/bundle`;
-}
-
-export function storeProcessedState(
-  state: ProcessedImportState
-): { key: string } {
-  const key = toProcessedKey();
-  setItem(key, state);
-  return { key };
-}
-
-export function stateFromResolveKey(
-  key: string
+export function getResolveState(
+  historyState: unknown
 ): ImportResolveState | undefined {
-  const state = getItem(key);
-  if (state == null) {
-    return undefined;
-  }
-
-  return state;
+  return hasRouteKind(historyState, "resolve") ? resolveState : undefined;
 }
-export function stateFromProcessedKey(
-  key: string
-): ProcessedImportState | undefined {
-  const state = getItem(key);
-  if (state == null) {
-    return undefined;
-  }
 
-  return state;
+export function getProcessedState(
+  historyState: unknown
+): ProcessedImportState | undefined {
+  return hasRouteKind(historyState, "bundle") ? processedState : undefined;
 }
