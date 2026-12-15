@@ -1,6 +1,5 @@
 import React, { Component } from "react";
 import { toClipboard } from "./clipboard";
-import { readFileAsText, readFilesAsText } from "./file_reader";
 import { processImports, buildImportErrorReport } from "./process_imports";
 import {
   ImportProps,
@@ -143,7 +142,7 @@ class Import extends Component<ImportProps, ImportState> {
     console.log("IN PROCESS");
     if (importType === ImportTypes.ESBUILD && this.state.graphFile != null) {
       const graphContents = JSON.parse(
-        await readFileAsText(this.state.graphFile)
+        await this.state.graphFile.text()
       ) as EsBuildMetadata;
 
       const state: ImportResolveState = {
@@ -161,8 +160,17 @@ class Import extends Component<ImportProps, ImportState> {
       return;
     }
 
-    const graphContents = await readFileAsText(this.state.graphFile);
-    const sourceMapContents = await readFilesAsText(this.state.sourceMapFiles);
+    const [graphContents, sourceMapEntries] = await Promise.all([
+      this.state.graphFile.text(),
+      Promise.all(
+        this.state.sourceMapFiles.map(
+          async (f): Promise<[string, string]> => [f.name, await f.text()]
+        )
+      ),
+    ]);
+    const sourceMapContents: { [filename: string]: string } = Object.fromEntries(
+      sourceMapEntries
+    );
 
     let processed;
     if (

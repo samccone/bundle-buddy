@@ -1,10 +1,10 @@
-import * as pako from "pako";
 import React, { useMemo } from "react";
 import Header from "./Header";
 import Report from "./Report";
 import Analyze from "./Analyze";
 import "./bundle.css";
 
+import { compressJson } from "../import/compression";
 import { colors } from "../theme";
 import { ProcessedImportState } from "../types";
 import { push, useLocation } from "../routes/router";
@@ -22,13 +22,8 @@ function storeSelected(selected: string | null) {
   }
 }
 
-function download(props: ProcessedImportState) {
-  const deflate = new pako.Deflate({ level: 3 });
-  deflate.push(new TextEncoder().encode(JSON.stringify(props)).buffer, true);
-
-  const blob = new Blob([deflate.result as Uint8Array<ArrayBuffer>], {
-    type: "application/json",
-  });
+async function download(props: ProcessedImportState) {
+  const blob = await compressJson(props);
   const objectURL = URL.createObjectURL(blob);
   const a: HTMLAnchorElement = document.createElement("a");
   a.setAttribute("download", "bundle-buddy-share.json");

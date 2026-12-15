@@ -1,9 +1,25 @@
-import * as pako from "pako";
 import React, { Component } from "react";
-import { readFileAsText, readFileAsBinary } from "./file_reader";
+import { decompressJson } from "./compression";
 import { NavLink as Link } from "../routes/router";
+import { ProcessedImportState } from "../types";
 import { navigateToBundle } from "../routes";
 // noopener noreferrer
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isProcessedImportState(
+  value: unknown
+): value is ProcessedImportState {
+  return (
+    isRecord(value) &&
+    isRecord(value.trimmedNetwork) &&
+    isRecord(value.rollups) &&
+    Array.isArray(value.duplicateNodeModules) &&
+    Array.isArray(value.hierarchy)
+  );
+}
 
 class ImportSelector extends Component {
   existingImportInput: React.RefObject<HTMLInputElement & { files: FileList }>;
@@ -19,9 +35,10 @@ class ImportSelector extends Component {
       return;
     }
 
-    const contents = await readFileAsBinary(file);
-    const inflated = pako.inflate(contents);
-    const previousState = JSON.parse(new TextDecoder().decode(inflated));
+    const previousState = await decompressJson(file);
+    if (!isProcessedImportState(previousState)) {
+      throw new Error("invalid project export");
+    }
     navigateToBundle(previousState);
   }
 
