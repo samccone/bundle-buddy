@@ -16,6 +16,15 @@ export interface ResolveState {
   resolveError?: string;
 }
 
+// Bundler runtime helpers emitted by webpack 5 / rspack appear in sourcemaps
+// without incoming edges in stats.json. Filter them only from the unresolved
+// display list so their bytes stay counted in the final bundle analysis.
+const BUNDLER_RUNTIME_RE = /(?:^|\/)webpack\/runtime\//;
+
+function isBundlerRuntimeFile(file: string): boolean {
+  return BUNDLER_RUNTIME_RE.test(file);
+}
+
 function toFunctionRef(func: string) {
   let ref: any;
   try {
@@ -267,8 +276,11 @@ ${e.stack}`;
   }
 
   render() {
+    const resolvableSourceMapFiles = this.state.sourceMapFiles.filter(
+      (f) => !isBundlerRuntimeFile(f)
+    );
     const sourceMapTransformed = this.transformFiles(
-      this.state.sourceMapFiles,
+      resolvableSourceMapFiles,
       this.state.graphFiles,
       this.state.transforms.sourceMapFileTransform,
       this.state.transforms.graphFileTransform
@@ -298,7 +310,7 @@ ${e.stack}`;
               >
                 {sourceMapTransformed.files.length}
               </span>{" "}
-              source map files of {this.state.sourceMapFiles.length} total need
+              source map files of {resolvableSourceMapFiles.length} total need
               resolving
             </small>
             <textarea

@@ -2,7 +2,10 @@ import { Edge, GraphEdges } from "../types";
 
 interface Module {
   name: string;
-  reasons: Array<{ moduleName: string }>;
+  // Entry and concatenated module reasons can omit moduleName.
+  // Webpack 5 and rspack keep the pre-concatenation importer in resolvedModule
+  // while rewriting moduleName to "<entry> + N modules".
+  reasons: Array<{ moduleName?: string; resolvedModule?: string }>;
   modules?: Array<Module>;
 }
 
@@ -76,7 +79,11 @@ export function gatherEdges(
     } else {
       const moduleName = cleanWebpackMagicFiles(module.name);
       for (const reason of module.reasons || []) {
-        const reasonModuleName = cleanWebpackMagicFiles(reason.moduleName);
+        const importer = reason.resolvedModule ?? reason.moduleName;
+        if (importer == null) {
+          continue;
+        }
+        const reasonModuleName = cleanWebpackMagicFiles(importer);
         if (!lookupMap.has(`${moduleName}|${reasonModuleName}`)) {
           edges.push({
             source: reasonModuleName,

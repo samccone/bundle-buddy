@@ -449,3 +449,62 @@ it("handles complex", () => {
     { target: "./src/ErrorBoundry.tsx", source: "./src/App.tsx" }
   ]);
 });
+
+it("converts rspack stats without exploding concatenated sources", () => {
+  // Shape from `stats.toJson({ modules: true, reasons: true })` in rspack/webpack 5:
+  // `moduleName` points at the concatenated container ("./src/index.js + 1 modules")
+  // while `resolvedModule` preserves the actual importing submodule.
+  const input = {
+    modules: [
+      {
+        name: "./src/index.js",
+        reasons: [{}]
+      },
+      {
+        name: "./src/index.js + 1 modules",
+        reasons: [{}],
+        modules: [
+          {
+            name: "./src/index.js",
+            reasons: []
+          },
+          {
+            name: "./src/util.js",
+            reasons: [
+              {
+                moduleName: "./src/index.js",
+                resolvedModule: "./src/index.js"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        name: "./src/util.js",
+        reasons: [{ moduleName: "./src/index.js" }]
+      },
+      {
+        name: "./node_modules/left-pad/index.js",
+        reasons: [
+          {
+            moduleName: "./src/index.js + 1 modules",
+            resolvedModule: "./src/index.js"
+          },
+          {
+            moduleName: "./src/index.js + 1 modules",
+            resolvedModule: "./src/index.js"
+          }
+        ]
+      },
+      {
+        name: "webpack/runtime/define_property_getters",
+        reasons: []
+      }
+    ]
+  };
+
+  expect(statsToGraph(input)).toEqual([
+    { source: "./src/index.js", target: "./src/util.js" },
+    { source: "./src/index.js", target: "./node_modules/left-pad/index.js" }
+  ]);
+});
