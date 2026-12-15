@@ -10,7 +10,7 @@ import {
   EsBuildMetadata,
   ProcessedBundle,
 } from "../types";
-import { storeResolveState } from "../routes";
+import { navigateToResolve } from "../routes";
 import { toEdges, toProcessedBundles } from "./esbuild";
 import { mergeProcessedBundles } from "./process_sourcemaps";
 import { cleanGraph } from "./graph_process";
@@ -153,10 +153,7 @@ class Import extends Component<ImportProps, ImportState> {
         ),
       };
 
-      this.props.history.push(
-        `/${this.props.importType}/resolve`,
-        storeResolveState(state)
-      );
+      navigateToResolve(`/${this.props.importType}/resolve`, state);
       return;
     }
 
@@ -201,16 +198,13 @@ class Import extends Component<ImportProps, ImportState> {
       importErrorUri,
     });
 
-    if (this.props.history != null && this.state.importError == null) {
+    if (this.state.importError == null) {
       const state: ImportResolveState = {
         graphEdges: processed.processedGraph!,
         processedSourceMap: processed.processedSourcemap!,
       };
 
-      this.props.history.push(
-        `/${this.props.importType}/resolve`,
-        storeResolveState(state)
-      );
+      navigateToResolve(`/${this.props.importType}/resolve`, state);
     }
   }
 

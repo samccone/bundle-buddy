@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, RouteComponentProps } from "react-router-dom";
+import { Link, useLocation } from "../routes/router";
 import AppHeader from "../Header";
 import Bundle, { getDirectories } from "../bundle/Bundle";
 import FileDetails from "../bundle/FileDetails";
@@ -80,9 +80,9 @@ function isSectionKey(value: string | null): value is keyof typeof SECTIONS {
   return value !== null && Object.hasOwn(SECTIONS, value);
 }
 
-export default function DevPreview({ location }: RouteComponentProps) {
+export default function DevPreview() {
   const [selected, setSelected] = useState<string | null>(null);
-  const view = new URLSearchParams(location.search).get("view");
+  const view = new URLSearchParams(useLocation().search).get("view");
 
   if (view === "bundle") {
     return (
@@ -92,7 +92,6 @@ export default function DevPreview({ location }: RouteComponentProps) {
           trimmedNetwork={processed.trimmedNetwork}
           rollups={processed.rollups}
           duplicateNodeModules={duplicateNodeModules}
-          selected={selected}
           hierarchy={processed.hierarchy}
         />
       </div>

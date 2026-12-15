@@ -2,7 +2,7 @@ import React, { Component } from "react";
 import { transform } from "./process";
 import { ResolveProps, GraphEdges, ProcessedBundle } from "../types";
 import { findTrims } from "./trim";
-import { storeProcessedState, storeResolveState } from "../routes";
+import { navigateToBundle, navigateToResolve } from "../routes";
 
 // noopener noreferrer
 
@@ -198,14 +198,16 @@ class Resolve extends Component<ResolveProps, ResolveState> {
         return;
       }
 
-      const k = storeResolveState({
-        graphEdges: this.props.graphEdges,
-        processedSourceMap: this.props.processedBundle,
-        graphFileTransform: this.state.transforms.graphFileTransform.toString(),
-        bundledFilesTransform: transformRef.toString(),
-      });
-
-      this.props.history.replace(window.location.pathname, k);
+      navigateToResolve(
+        window.location.pathname,
+        {
+          graphEdges: this.props.graphEdges,
+          processedSourceMap: this.props.processedBundle,
+          graphFileTransform: this.state.transforms.graphFileTransform.toString(),
+          bundledFilesTransform: transformRef.toString(),
+        },
+        { replace: true }
+      );
 
       this.setState({
         transforms: {
@@ -228,14 +230,16 @@ class Resolve extends Component<ResolveProps, ResolveState> {
         return;
       }
 
-      const k = storeResolveState({
-        graphEdges: this.props.graphEdges,
-        processedSourceMap: this.props.processedBundle,
-        graphFileTransform: transformRef.toString(),
-        bundledFilesTransform: this.state.transforms.sourceMapFileTransform.toString(),
-      });
-
-      this.props.history.replace(window.location.pathname, k);
+      navigateToResolve(
+        window.location.pathname,
+        {
+          graphEdges: this.props.graphEdges,
+          processedSourceMap: this.props.processedBundle,
+          graphFileTransform: transformRef.toString(),
+          bundledFilesTransform: this.state.transforms.sourceMapFileTransform.toString(),
+        },
+        { replace: true }
+      );
 
       this.setState({
         transforms: {
@@ -265,7 +269,7 @@ class Resolve extends Component<ResolveProps, ResolveState> {
       this.state.sourceMapFiles
     );
 
-    this.props.history.push("/bundle", storeProcessedState(processed));
+    navigateToBundle(processed);
   }
 
   formatError(e: Error) {

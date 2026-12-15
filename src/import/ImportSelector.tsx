@@ -1,15 +1,14 @@
 import * as pako from "pako";
 import React, { Component } from "react";
 import { readFileAsText, readFileAsBinary } from "./file_reader";
-import { NavLink as Link } from "react-router-dom";
-import { ImportHistory } from "../types";
-import { storeProcessedState } from "../routes";
+import { NavLink as Link } from "../routes/router";
+import { navigateToBundle } from "../routes";
 // noopener noreferrer
 
-class ImportSelector extends Component<{ history: ImportHistory }> {
+class ImportSelector extends Component {
   existingImportInput: React.RefObject<HTMLInputElement & { files: FileList }>;
 
-  constructor(props: { history: ImportHistory }) {
+  constructor(props: {}) {
     super(props);
     this.existingImportInput = React.createRef();
   }
@@ -23,7 +22,7 @@ class ImportSelector extends Component<{ history: ImportHistory }> {
     const contents = await readFileAsBinary(file);
     const inflated = pako.inflate(contents);
     const previousState = JSON.parse(new TextDecoder().decode(inflated));
-    this.props.history.push("/bundle", storeProcessedState(previousState));
+    navigateToBundle(previousState);
   }
 
   render() {

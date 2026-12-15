@@ -1,5 +1,3 @@
-import { History } from "history";
-
 export interface FlattendGraph {
   [target: string]: {
     requiredBy: Set<string>;
@@ -69,25 +67,12 @@ export interface TreemapNode {
   totalBytes?: number;
 }
 
-export type ProcessedHistory = History<{ key: string }>;
-export type ImportHistory = History<{ key: string }>;
-
 export interface ImportProps {
-  history: ImportHistory;
   graphFileName: string;
   importType: ImportTypes;
 }
 
-export interface BundleProps {
-  trimmedNetwork: ProcessedImportState["trimmedNetwork"];
-  rollups: ProcessedImportState["rollups"];
-  duplicateNodeModules: ProcessedImportState["duplicateNodeModules"];
-  selected: string | null;
-  hierarchy: ProcessedImportState["hierarchy"];
-}
-
 export interface ResolveProps {
-  history: ProcessedHistory;
   graphEdges: GraphEdges;
   processedBundle: ProcessedBundle;
   graphFileTransform?: string;
