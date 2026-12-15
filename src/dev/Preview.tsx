@@ -20,29 +20,69 @@ processed.rollups.directories.forEach((d) => {
 const download = <button className="download paper">download analysis</button>;
 const EMPTY_HIERARCHY = [{ parent: "", name: "rootNode" }];
 
-export const VIEWS = [
-  "all",
-  "bundle",
-  "header",
-  "header-empty",
-  "report",
-  "report-empty",
-  "file-details",
-  "file-details-empty",
-] as const;
+type Section = {
+  title: string;
+  render: (
+    selected: string | null,
+    setSelected: React.Dispatch<string | null>
+  ) => React.ReactElement;
+};
 
-type View = (typeof VIEWS)[number];
+const SECTIONS = {
+  header: {
+    title: "Header",
+    render: () => <BundleHeader rollups={processed.rollups} download={download} />,
+  },
+  "header-empty": {
+    title: "Header (empty)",
+    render: () => <BundleHeader download={download} />,
+  },
+  report: {
+    title: "Report (duplicates)",
+    render: () => <Report duplicateNodeModules={duplicateNodeModules} />,
+  },
+  "report-empty": {
+    title: "Report (empty)",
+    render: () => <Report duplicateNodeModules={[]} />,
+  },
+  "file-details": {
+    title: "FileDetails",
+    render: (selected, setSelected) => (
+      <FileDetails
+        total={processed.rollups.value}
+        network={processed.trimmedNetwork}
+        hierarchy={processed.hierarchy}
+        directoryColors={directoryColors}
+        directories={directories}
+        selected={selected}
+        changeSelected={setSelected}
+      />
+    ),
+  },
+  "file-details-empty": {
+    title: "FileDetails (empty)",
+    render: (_, setSelected) => (
+      <FileDetails
+        directoryColors={{}}
+        directories={[]}
+        network={{ nodes: [], edges: [] }}
+        hierarchy={EMPTY_HIERARCHY}
+        selected={null}
+        changeSelected={setSelected}
+      />
+    ),
+  },
+} satisfies Record<string, Section>;
 
-const VIEW_SET = new Set<string>(VIEWS);
+export const VIEWS = ["all", "bundle", ...Object.keys(SECTIONS)] as const;
 
-function isView(value: string | null): value is View {
-  return value !== null && VIEW_SET.has(value);
+function isSectionKey(value: string | null): value is keyof typeof SECTIONS {
+  return value !== null && Object.hasOwn(SECTIONS, value);
 }
 
 export default function DevPreview({ location }: RouteComponentProps) {
   const [selected, setSelected] = useState<string | null>(null);
-  const rawView = new URLSearchParams(location.search).get("view");
-  const view: View = isView(rawView) ? rawView : "all";
+  const view = new URLSearchParams(location.search).get("view");
 
   if (view === "bundle") {
     return (
@@ -58,42 +98,8 @@ export default function DevPreview({ location }: RouteComponentProps) {
       </div>
     );
   }
-  if (view === "header") {
-    return <BundleHeader rollups={processed.rollups} download={download} />;
-  }
-  if (view === "header-empty") {
-    return <BundleHeader download={download} />;
-  }
-  if (view === "report") {
-    return <Report duplicateNodeModules={duplicateNodeModules} />;
-  }
-  if (view === "report-empty") {
-    return <Report duplicateNodeModules={[]} />;
-  }
-  if (view === "file-details") {
-    return (
-      <FileDetails
-        total={processed.rollups.value}
-        network={processed.trimmedNetwork}
-        hierarchy={processed.hierarchy}
-        directoryColors={directoryColors}
-        directories={directories}
-        selected={selected}
-        changeSelected={setSelected}
-      />
-    );
-  }
-  if (view === "file-details-empty") {
-    return (
-      <FileDetails
-        directoryColors={{}}
-        directories={[]}
-        network={{ nodes: [], edges: [] }}
-        hierarchy={EMPTY_HIERARCHY}
-        selected={null}
-        changeSelected={setSelected}
-      />
-    );
+  if (isSectionKey(view)) {
+    return SECTIONS[view].render(selected, setSelected);
   }
 
   return (
@@ -106,35 +112,12 @@ export default function DevPreview({ location }: RouteComponentProps) {
         ))}
       </nav>
 
-      <h2>Header</h2>
-      <BundleHeader rollups={processed.rollups} download={download} />
-      <h2>Header (empty)</h2>
-      <BundleHeader download={download} />
-
-      <h2>Report (duplicates)</h2>
-      <Report duplicateNodeModules={duplicateNodeModules} />
-      <h2>Report (empty)</h2>
-      <Report duplicateNodeModules={[]} />
-
-      <h2>FileDetails</h2>
-      <FileDetails
-        total={processed.rollups.value}
-        network={processed.trimmedNetwork}
-        hierarchy={processed.hierarchy}
-        directoryColors={directoryColors}
-        directories={directories}
-        selected={selected}
-        changeSelected={setSelected}
-      />
-      <h2>FileDetails (empty)</h2>
-      <FileDetails
-        directoryColors={{}}
-        directories={[]}
-        network={{ nodes: [], edges: [] }}
-        hierarchy={EMPTY_HIERARCHY}
-        selected={null}
-        changeSelected={setSelected}
-      />
+      {Object.entries(SECTIONS).map(([key, section]) => (
+        <React.Fragment key={key}>
+          <h2>{section.title}</h2>
+          {section.render(selected, setSelected)}
+        </React.Fragment>
+      ))}
     </div>
   );
 }

@@ -26,7 +26,6 @@ SOFTWARE.
 /* eslint-disable no-param-reassign */
 import React, { Fragment, useMemo } from "react";
 import { treemap, treemapBinary } from "d3-hierarchy";
-import {} from "d3-hierarchy";
 
 function canDisplay(node) {
   const width = node.x1 - node.x0;
