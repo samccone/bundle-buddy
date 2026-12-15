@@ -110,13 +110,29 @@ function reposition(root, width, height, zoomed, padding) {
   return zoomedEl;
 }
 
+const DEFAULT_PADDING = [20, 2, 2, 2];
+
+function defaultNodeComponent(node, _i, posStyle) {
+  return (
+    <div
+      style={{
+        ...posStyle,
+        position: "absolute",
+        background: "rgba(255,0,0,0.1)",
+      }}
+    >
+      {node.data.key}
+    </div>
+  );
+}
+
 export default function TreemapComponent({
   root,
-  zoomed,
+  zoomed = null,
   width,
   height,
-  padding,
-  nodeComponent,
+  padding = DEFAULT_PADDING,
+  nodeComponent = defaultNodeComponent,
 }) {
   const zoomedEl = useMemo(
     () => reposition(root, width, height, zoomed, padding),
@@ -132,19 +148,3 @@ export default function TreemapComponent({
       </Fragment>
     ));
 }
-
-TreemapComponent.defaultProps = {
-  zoomed: null,
-  nodeComponent: (node, i, posStyle) => (
-    <div
-      style={{
-        ...posStyle,
-        position: "absolute",
-        background: "rgba(255,0,0,0.1)",
-      }}
-    >
-      {node.data.key}
-    </div>
-  ),
-  padding: [20, 2, 2, 2],
-};

@@ -107,8 +107,8 @@ function autoclean(opts: {
 }
 
 class Resolve extends Component<ResolveProps, ResolveState> {
-  sourceMapTransformRef?: React.RefObject<HTMLTextAreaElement>;
-  sourceGraphTransformRef?: React.RefObject<HTMLTextAreaElement>;
+  sourceMapTransformRef?: React.RefObject<HTMLTextAreaElement | null>;
+  sourceGraphTransformRef?: React.RefObject<HTMLTextAreaElement | null>;
 
   state: ResolveState;
   trims: string[];
