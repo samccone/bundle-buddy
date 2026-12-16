@@ -25,7 +25,6 @@ export type GraphEdges = Edge[];
 export enum ImportTypes {
   ROLLUP = "rollup",
   PARCEL = "parcel",
-  ROME = "rome",
   WEBPACK = "webpack",
   RSPACK = "rspack",
   CRA = "create-react-app",
