@@ -8,11 +8,11 @@ type Props = {
   barHeight?: number;
   rExtent?: [number, number];
   oAccessor: (d: any) => string;
-  oLabel: (d: any, o: string, r: number) => string | JSX.Element;
+  oLabel: (d: any, o: string, r: number) => string | React.JSX.Element;
   rAccessor: (d: any) => number;
-  bar?: (d: any, width: number | string | undefined) => JSX.Element;
+  bar?: (d: any, width: number | string | undefined) => React.JSX.Element;
   oPadding?: number;
-  foregroundGraphics?: JSX.Element | JSX.Element[];
+  foregroundGraphics?: React.JSX.Element | React.JSX.Element[];
   data?: any[];
   onBarClick?: (id: string) => {} | React.Dispatch<string> | undefined | void;
 };

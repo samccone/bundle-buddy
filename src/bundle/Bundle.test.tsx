@@ -1,6 +1,5 @@
-import React from "react";
-import ReactDOM from "react-dom";
-import { act } from "react-dom/test-utils";
+import { act } from "react";
+import { renderIntoBody } from "../test-dom";
 import Bundle from "./Bundle";
 import { ProcessedImportState } from "../types";
 
@@ -40,36 +39,27 @@ afterEach(() => {
 
 it("preserves other query params and history.state on select/deselect and syncs on popstate", () => {
   window.history.replaceState({ route: "bundle" }, "", "/dev?view=bundle");
-  const div = document.createElement("div");
-  document.body.appendChild(div);
-  try {
-    act(() => {
-      ReactDOM.render(<Bundle {...STATE} />, div);
-    });
+  const div = renderIntoBody(<Bundle {...STATE} />);
 
-    const row = div.querySelector<HTMLTableRowElement>("tbody tr");
-    if (!row) throw new Error("expected table row");
+  const row = div.querySelector<HTMLTableRowElement>("tbody tr");
+  if (!row) throw new Error("expected table row");
 
-    act(() => row.click());
-    expect(window.location.search).toBe("?view=bundle&selected=src%2Fa.js");
-    expect(window.history.state).toEqual({ route: "bundle" });
-    expect(row.classList.contains("selected")).toBe(true);
+  act(() => row.click());
+  expect(window.location.search).toBe("?view=bundle&selected=src%2Fa.js");
+  expect(window.history.state).toEqual({ route: "bundle" });
+  expect(row.classList.contains("selected")).toBe(true);
 
-    act(() => row.click());
-    expect(window.location.search).toBe("?view=bundle");
-    expect(row.classList.contains("selected")).toBe(false);
+  act(() => row.click());
+  expect(window.location.search).toBe("?view=bundle");
+  expect(row.classList.contains("selected")).toBe(false);
 
-    act(() => {
-      window.history.replaceState(
-        { route: "bundle" },
-        "",
-        "/dev?view=bundle&selected=src%2Fa.js"
-      );
-      window.dispatchEvent(new PopStateEvent("popstate"));
-    });
-    expect(row.classList.contains("selected")).toBe(true);
-  } finally {
-    ReactDOM.unmountComponentAtNode(div);
-    div.remove();
-  }
+  act(() => {
+    window.history.replaceState(
+      { route: "bundle" },
+      "",
+      "/dev?view=bundle&selected=src%2Fa.js"
+    );
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(row.classList.contains("selected")).toBe(true);
 });

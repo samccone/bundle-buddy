@@ -42,9 +42,9 @@ function removeWebpackMagicFiles(v: ProcessedBundle) {
 
 // noopener noreferrer
 class Import extends Component<ImportProps, ImportState> {
-  sourceMapInput?: React.RefObject<HTMLInputElement & { files: FileList }>;
-  graphInput?: React.RefObject<HTMLInputElement & { files: FileList }>;
-  generateGraphContents: React.RefObject<HTMLSpanElement>;
+  sourceMapInput?: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
+  graphInput?: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
+  generateGraphContents: React.RefObject<HTMLSpanElement | null>;
 
   constructor(props: ImportProps) {
     super(props);
@@ -206,7 +206,7 @@ class Import extends Component<ImportProps, ImportState> {
       importErrorUri,
     });
 
-    if (this.state.importError == null) {
+    if (importError == null) {
       const state: ImportResolveState = {
         graphEdges: processed.processedGraph!,
         processedSourceMap: processed.processedSourcemap!,

@@ -22,7 +22,7 @@ function isProcessedImportState(
 }
 
 class ImportSelector extends Component {
-  existingImportInput: React.RefObject<HTMLInputElement & { files: FileList }>;
+  existingImportInput: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
 
   constructor(props: {}) {
     super(props);

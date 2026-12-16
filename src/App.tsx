@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from "react";
+import { Suspense, lazy } from "react";
 import Header from "./Header";
 import ErrorBoundry from "./ErrorBoundry";
 import { getProcessedState, getResolveState } from "./routes";
@@ -10,17 +10,15 @@ const DevPreview = import.meta.env.DEV
   ? lazy(() => import("./dev/Preview"))
   : null;
 
-export default function App() {
+function Routes() {
   const location = useLocation();
-
-  let page: React.ReactNode;
   if (matchesPrefix(location.pathname, "/bundle")) {
     const state = getProcessedState(location.state);
     if (state == null) {
       throw new Error("invalid state");
     }
 
-    page = (
+    return (
       <div>
         <Header />
         <Bundle
@@ -31,22 +29,26 @@ export default function App() {
         />
       </div>
     );
-  } else if (DevPreview && matchesPrefix(location.pathname, "/dev")) {
-    page = <DevPreview />;
-  } else {
-    page = (
-      <Home
-        pathname={location.pathname}
-        resolveState={getResolveState(location.state)}
-      />
-    );
   }
+  if (DevPreview && matchesPrefix(location.pathname, "/dev")) {
+    return <DevPreview />;
+  }
+  return (
+    <Home
+      pathname={location.pathname}
+      resolveState={getResolveState(location.state)}
+    />
+  );
+}
 
+export default function App() {
   return (
     <ErrorBoundry>
       <div className="App">
         <div className="Page">
-          <Suspense fallback={<div>Loading...</div>}>{page}</Suspense>
+          <Suspense fallback={<div>Loading...</div>}>
+            <Routes />
+          </Suspense>
         </div>
       </div>
     </ErrorBoundry>
