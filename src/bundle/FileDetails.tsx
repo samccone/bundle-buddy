@@ -200,7 +200,11 @@ export default function FileDetails(props: Props) {
                     <div className="relative">
                       <div
                         style={{
-                          background: `var(--grey500)`,
+                          background:
+                            col.id === "totalBytes" ||
+                            col.id === "transitiveRequiresSize"
+                              ? "var(--grey600)"
+                              : "var(--grey400)",
                           height: 8,
                           width: value ? getCSSPercent(value / max) : "0px",
                           position: "relative",
