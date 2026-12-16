@@ -207,8 +207,8 @@ export default function FileDetails(props: Props) {
                               : "var(--grey400)",
                           height: 8,
                           width: value ? getCSSPercent(value / max) : "0px",
-                          position: "relative",
-                          top: 15,
+                          position: "absolute",
+                          top: 12,
                           left: getCSSPercent(max - value, max),
                         }}
                       />
@@ -219,7 +219,6 @@ export default function FileDetails(props: Props) {
                               style={{
                                 fontSize: 12,
                                 position: "absolute",
-                                top: -10,
                                 right: 0,
                               }}
                             >
@@ -231,7 +230,6 @@ export default function FileDetails(props: Props) {
                               style={{
                                 fontSize: 12,
                                 position: "absolute",
-                                top: -10,
                                 right: 0,
                               }}
                             >
