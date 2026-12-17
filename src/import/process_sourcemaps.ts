@@ -2,17 +2,6 @@ import { ProcessedBundle, BundledFiles } from "../types";
 import { AnyMap, eachMapping } from "@jridgewell/trace-mapping";
 
 /**
- * Calculates the total size of the processed sourcemap's contents.
- * @param processedSourceMap
- */
-export function getTotalSize(processedSourceMap: BundledFiles): number {
-  return Object.values(processedSourceMap).reduce(
-    (sum, file) => sum + file.totalBytes,
-    0
-  );
-}
-
-/**
  * Calculate the size of the sourcemap file contents.
  * @param contents The string sourcemap contents.
  */

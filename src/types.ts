@@ -120,7 +120,6 @@ export interface ProcessedBundle {
 }
 
 export interface ImportProcess {
-  bundleSizes: { [bundleName: string]: BundledFile };
   processedSourcemap?: ProcessedBundle;
   processedGraph?: GraphEdges;
   sourceMapProcessError?: Error;
