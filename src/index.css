@@ -560,9 +560,23 @@ button:focus {
   overflow: auto;
 }
 
-.code-editor {
-  width: 400px;
-  height: 150px;
+.resolve-conflicts .col-container {
+  gap: 24px;
+}
+
+.transform-rule {
+  display: grid;
+  gap: 6px;
+  max-width: 400px;
+  margin: 8px 0;
+  justify-items: start;
+}
+
+.transform-rule label {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  width: 100%;
 }
 
 .opacity-filter.off {

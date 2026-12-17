@@ -30,11 +30,17 @@ export enum ImportTypes {
   ESBUILD = "esbuild",
 }
 
+export interface TransformRule {
+  stripPrefix: string;
+  pattern: string;
+  replacement: string;
+}
+
 export interface ImportResolveState {
   graphEdges: GraphEdges;
   processedSourceMap: ProcessedBundle;
-  graphFileTransform?: string;
-  bundledFilesTransform?: string;
+  graphFileTransform?: TransformRule;
+  bundledFilesTransform?: TransformRule;
 }
 
 export type SizeData = {
@@ -73,8 +79,8 @@ export interface ImportProps {
 export interface ResolveProps {
   graphEdges: GraphEdges;
   processedBundle: ProcessedBundle;
-  graphFileTransform?: string;
-  sourceMapFileTransform?: string;
+  graphFileTransform?: TransformRule;
+  sourceMapFileTransform?: TransformRule;
 }
 
 export interface TrimmedNetwork {
