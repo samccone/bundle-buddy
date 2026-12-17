@@ -63,3 +63,26 @@ it("preserves other query params and history.state on select/deselect and syncs 
   });
   expect(row.classList.contains("selected")).toBe(true);
 });
+
+it("renders with empty nodes and does not mutate network.nodes order", () => {
+  expect(() =>
+    renderIntoBody(
+      <Bundle
+        {...STATE}
+        trimmedNetwork={{ nodes: [], edges: [] }}
+        rollups={{ value: 0, fileTypes: [], directories: [] }}
+      />
+    )
+  ).not.toThrow();
+
+  const small = { ...STATE.trimmedNetwork.nodes[0], id: "small.js", totalBytes: 10 };
+  const big = { ...STATE.trimmedNetwork.nodes[0], id: "big.js", totalBytes: 500 };
+  const nodes = [small, big];
+  renderIntoBody(
+    <Bundle
+      {...STATE}
+      trimmedNetwork={{ nodes, edges: [] }}
+    />
+  );
+  expect(nodes.map((n) => n.id)).toEqual(["small.js", "big.js"]);
+});
