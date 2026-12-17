@@ -27,7 +27,6 @@ export enum ImportTypes {
   PARCEL = "parcel",
   WEBPACK = "webpack",
   RSPACK = "rspack",
-  CRA = "create-react-app",
   ESBUILD = "esbuild",
 }
 

@@ -9,7 +9,6 @@ import "./home.css";
 const GRAPH_FILE_NAMES: Record<ImportTypes, string> = {
   [ImportTypes.WEBPACK]: "stats.json",
   [ImportTypes.RSPACK]: "stats.json",
-  [ImportTypes.CRA]: "stats.json",
   [ImportTypes.ROLLUP]: "graph.json",
   [ImportTypes.PARCEL]: "bundle-buddy.json",
   [ImportTypes.ESBUILD]: "esbuild.json",
