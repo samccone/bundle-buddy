@@ -471,14 +471,14 @@ buildEnd() {
         <div>
           <p>
             Run the <code>--bundle</code> command of <code>esbuild</code> with{" "}
-            <code>--metafile=esbuild</code> to generate the metadata file to
-            understand your project.
+            <code>--metafile=esbuild.json</code> to generate the metadata file
+            to understand your project.
           </p>
           <code>
-            <pre>esbuild --bundle --metafile</pre>
+            <pre>esbuild --bundle --metafile=esbuild.json</pre>
           </code>
           <button
-            onClick={() => toClipboard("esbuild --bundle --metafile")}
+            onClick={() => toClipboard("esbuild --bundle --metafile=esbuild.json")}
             className="copy-button"
             aria-label="Copy sourcemap snippet to clipboard"
           />
