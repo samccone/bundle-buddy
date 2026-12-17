@@ -38,17 +38,20 @@ it("calculate transitive requires cycles", () => {
     b: { requiredBy: ["c", "a"] },
   };
 
-  expect(
-    Array.from(calculateTransitiveRequires("a", directRequires(input))).sort()
-  ).toEqual(["b", "c"]);
-
-  expect(
-    Array.from(calculateTransitiveRequires("b", directRequires(input))).sort()
-  ).toEqual(["a", "c"]);
-
-  expect(
-    Array.from(calculateTransitiveRequires("c", directRequires(input))).sort()
-  ).toEqual(["a", "b"]);
+  const shared = directRequires(input);
+  expect(Array.from(calculateTransitiveRequires("a", shared)).sort()).toEqual([
+    "b",
+    "c",
+  ]);
+  expect(Array.from(calculateTransitiveRequires("b", shared)).sort()).toEqual([
+    "a",
+    "c",
+  ]);
+  expect(Array.from(calculateTransitiveRequires("c", shared)).sort()).toEqual([
+    "a",
+    "b",
+  ]);
+  expect(Array.from(shared.a.requires).sort()).toEqual(["b", "c"]);
 });
 
 it("calculate transitive requires", () => {

@@ -107,7 +107,7 @@ export function calculateTransitiveRequires(
     return ret;
   }
 
-  const toScan = graph[nodeId].requires;
+  const toScan = new Set(graph[nodeId].requires);
 
   while (toScan.size) {
     for (const n of toScan) {
