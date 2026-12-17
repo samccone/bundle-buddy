@@ -82,25 +82,15 @@ export function findDuplicateModules(
 
   const dupes: { [module: string]: { imports: Set<string> } } = {};
 
-  const seen = new Set<string>();
-  for (const d of explodedPaths as any) {
-    const module = d.nodeModulePreamables[d.nodeModulePreamables.length - 1][0];
-    const from = d.nodeModulePreamables[d.nodeModulePreamables.length - 1][1];
-
-    if (d.nodeModulePreamables.length === 1) {
-      dupes[module] = { imports: new Set<string>(["<PROJECT ROOT>"]) };
-      seen.add(module);
-    } else {
-      if (seen.has(module)) {
-        if (dupes[module] == null) {
-          dupes[module] = { imports: new Set<string>([]) };
-        }
-
-        dupes[module].imports.add(from);
-      } else {
-        seen.add(module);
-      }
+  for (const d of explodedPaths) {
+    const leaf = d.nodeModulePreamables[d.nodeModulePreamables.length - 1];
+    if (!leaf || !leaf[0]) {
+      continue;
     }
+    const [module, parent] = leaf;
+    const from =
+      d.nodeModulePreamables.length === 1 ? "<PROJECT ROOT>" : parent;
+    (dupes[module] ??= { imports: new Set<string>() }).imports.add(from);
   }
 
   for (const key of Object.keys(dupes)) {
