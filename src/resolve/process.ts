@@ -178,89 +178,46 @@ export function getTrimmedNetwork(
   graphEdges: GraphEdges,
   fileSizes: ProcessedBundle
 ) {
-  const addedNodes: { [name: string]: boolean } = {};
-  const addedEdges: { [name: string]: boolean } = {};
-
   const trimmedNodes: { [name: string]: TrimmedDataNode } = {};
   const trimmedEdges: { [edgeKey: string]: Imported } = {};
 
-  //Add node from edges
-  graphEdges.forEach((e) => {
-    //trimmed network functions
-    const fileName = typeof e.source === "string" && e.source;
-
-    if (fileName) {
-      addedNodes[fileName] = true;
-      let importedShortedName, importedFileName;
-      if (typeof e.target === "string") {
-        importedShortedName = getNodeModulePackage(e.target) ?? e.target;
-        importedFileName = e.target;
-      }
-
-      //if fileName does not include node modules
-      if (!fileName.includes("node_modules")) {
-        //add filename
-        if (!trimmedNodes[fileName]) {
-          trimmedNodes[fileName] = initializeNode(
-            fileName,
-            fileSizes.files[fileName] && fileSizes.files[fileName].totalBytes
-          );
-        }
-
-        if (importedFileName && importedShortedName) {
-          const edgeKey = `${importedShortedName} -> ${fileName}`;
-          if (!addedEdges[edgeKey]) {
-            addedEdges[edgeKey] = true;
-            trimmedEdges[edgeKey] = {
-              fileName,
-              imported: importedShortedName,
-              importedFileNames: [],
-            };
-          }
-          if (importedFileName !== importedShortedName) {
-            trimmedEdges[edgeKey].importedFileNames!.push(importedFileName);
-          }
-
-          //add shortened name
-          if (!trimmedNodes[importedShortedName]) {
-            addedNodes[importedFileName] = true;
-
-            trimmedNodes[importedShortedName] = initializeNode(
-              importedShortedName,
-              fileSizes.files[importedFileName]?.totalBytes ?? 0
-            );
-          }
-        }
-      }
-
-      //aggregate total bytes for node_modules files under shortend name
-      if (
-        importedShortedName &&
-        importedFileName &&
-        !addedNodes[importedFileName] &&
-        trimmedNodes[importedShortedName]
-      ) {
-        addedNodes[importedFileName] = true;
-
-        if (fileSizes.files[importedFileName]) {
-          trimmedNodes[importedShortedName].totalBytes +=
-            fileSizes.files[importedFileName].totalBytes || 0;
-        }
-      }
+  for (const e of graphEdges) {
+    if (typeof e.source !== "string" || !e.source) {
+      continue;
     }
-  });
-
-  //Add any additional nodes from file sizes that were not in edges
-  Object.keys(fileSizes.files).forEach((fileName) => {
-    if (!addedNodes[fileName]) {
-      if (!fileName.includes("node_modules")) {
-        trimmedNodes[fileName] = initializeNode(
-          fileName,
-          fileSizes.files[fileName].totalBytes
-        );
-      }
+    if (getNodeModulePackage(e.source) !== null) {
+      continue;
     }
-  });
+
+    const fileName = e.source;
+    trimmedNodes[fileName] ??= initializeNode(fileName, 0);
+
+    if (typeof e.target !== "string" || !e.target) {
+      continue;
+    }
+    const importedFileName = e.target;
+    const importedShortedName =
+      getNodeModulePackage(importedFileName) ?? importedFileName;
+    const edgeKey = `${importedShortedName} -> ${fileName}`;
+    trimmedEdges[edgeKey] ??= {
+      fileName,
+      imported: importedShortedName,
+      importedFileNames: [],
+    };
+    if (importedFileName !== importedShortedName) {
+      trimmedEdges[edgeKey].importedFileNames?.push(importedFileName);
+    }
+    trimmedNodes[importedShortedName] ??= initializeNode(
+      importedShortedName,
+      0
+    );
+  }
+
+  for (const [fileName, file] of Object.entries(fileSizes.files)) {
+    const nodeId = getNodeModulePackage(fileName) ?? fileName;
+    trimmedNodes[nodeId] ??= initializeNode(nodeId, 0);
+    trimmedNodes[nodeId].totalBytes += file.totalBytes || 0;
+  }
 
   //Add requires / required by and transitive fields
   const counts: FlattendGraph = edgesToGraph(values(trimmedEdges));

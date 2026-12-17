@@ -83,3 +83,38 @@ it("preserves @scope/pkg and relative node_modules package names", () => {
     ["node_modules/@babel/core", "@babel/core", 60],
   ]);
 });
+
+it("aggregates node_modules bytes independently of edge order and includes edgeless files", () => {
+  const sizes = {
+    files: {
+      "src/app.js": { totalBytes: 10 },
+      "node_modules/react/index.js": { totalBytes: 100 },
+      "node_modules/react/cjs.js": { totalBytes: 200 },
+      "node_modules/react/extra.js": { totalBytes: 50 },
+      "node_modules/scheduler/index.js": { totalBytes: 25 },
+    },
+    totalBytes: 385,
+  };
+  const forward = getTrimmedNetwork(
+    [
+      { source: "src/app.js", target: "node_modules/react/index.js" },
+      { source: "node_modules/react/index.js", target: "node_modules/react/cjs.js" },
+    ],
+    sizes
+  );
+  const reversed = getTrimmedNetwork(
+    [
+      { source: "node_modules/react/index.js", target: "node_modules/react/cjs.js" },
+      { source: "src/app.js", target: "node_modules/react/index.js" },
+    ],
+    sizes
+  );
+  const byId = (n: typeof forward) =>
+    Object.fromEntries(n.nodes.map((node) => [node.id, node.totalBytes]));
+  expect(byId(forward)).toEqual({
+    "src/app.js": 10,
+    "node_modules/react": 350,
+    "node_modules/scheduler": 25,
+  });
+  expect(byId(reversed)).toEqual(byId(forward));
+});
