@@ -141,18 +141,28 @@ class Import extends Component<ImportProps, ImportState> {
   async processFiles(importType: ImportTypes) {
     console.log("IN PROCESS");
     if (importType === ImportTypes.ESBUILD && this.state.graphFile != null) {
-      const graphContents = JSON.parse(
-        await this.state.graphFile.text()
-      ) as EsBuildMetadata;
+      try {
+        const graphContents = JSON.parse(
+          await this.state.graphFile.text()
+        ) as EsBuildMetadata;
 
-      const state: ImportResolveState = {
-        graphEdges: toEdges(graphContents),
-        processedSourceMap: mergeProcessedBundles(
-          toProcessedBundles(graphContents)
-        ),
-      };
+        const state: ImportResolveState = {
+          graphEdges: toEdges(graphContents),
+          processedSourceMap: mergeProcessedBundles(
+            toProcessedBundles(graphContents)
+          ),
+        };
 
-      navigateToResolve(`/${this.props.importType}/resolve`, state);
+        this.setState({ importError: null, importErrorUri: null });
+        navigateToResolve(`/${this.props.importType}/resolve`, state);
+      } catch (e) {
+        const error = e instanceof Error ? e : new Error(String(e));
+        const { importError, importErrorUri } = buildImportErrorReport(
+          { bundleSizes: {}, graphProcessError: error },
+          { graphFile: this.state.graphFile, sourceMapFiles: [] }
+        );
+        this.setState({ importError, importErrorUri });
+      }
       return;
     }
 
