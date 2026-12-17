@@ -7,8 +7,6 @@ import {
   FlattendGraph,
   ProcessedBundle,
   BundledFile,
-  // TrimmedNetwork,
-  // BundleNetworkCount,
 } from "../types";
 import {
   requiredBy,
@@ -30,15 +28,6 @@ function getNodeModulePackage(filePath: string): string | null {
     return null;
   }
   return `node_modules/${parts[index + 1]}`;
-}
-
-function values<V>(entity: { [k: string]: V }): V[] {
-  const ret: V[] = [];
-  for (const o of Object.keys(entity)) {
-    ret.push(entity[o]);
-  }
-
-  return ret;
 }
 
 function nodesToTreeMap(data: ProcessedBundle): TreemapNode[] {
@@ -76,8 +65,6 @@ function nodesToTreeMap(data: ProcessedBundle): TreemapNode[] {
 
   return rel;
 }
-
-// noopener noreferrer
 
 function getRollups(files: { [fileName: string]: BundledFile }) {
   const summary: {
@@ -139,11 +126,11 @@ function getRollups(files: { [fileName: string]: BundledFile }) {
 
   return {
     value: summary.value,
-    fileTypes: values(summary.fileTypes).map((d) => ({
+    fileTypes: Object.values(summary.fileTypes).map((d) => ({
       ...d,
       pct: toPct(d.totalBytes),
     })),
-    directories: values(summary.directories).map((d) => ({
+    directories: Object.values(summary.directories).map((d) => ({
       ...d,
       pct: toPct(d.totalBytes),
     })),
@@ -221,7 +208,7 @@ export function getTrimmedNetwork(
   }
 
   //Add requires / required by and transitive fields
-  const counts: FlattendGraph = edgesToGraph(values(trimmedEdges));
+  const counts: FlattendGraph = edgesToGraph(Object.values(trimmedEdges));
   const transitiveRequiredBy = requiredBy(counts);
 
   for (const fileName of Object.keys(counts)) {
@@ -245,24 +232,10 @@ export function getTrimmedNetwork(
     trimmedNodes[fileName].transitiveRequiresSize = transitiveRequiresSize;
   }
 
-  const trimmedNetwork = {
-    nodes: values(trimmedNodes),
-    edges: values(trimmedEdges),
+  return {
+    nodes: Object.values(trimmedNodes),
+    edges: Object.values(trimmedEdges),
   };
-
-  trimmedNetwork.nodes.forEach((d) => {
-    const index = d.id.indexOf("/");
-    if (index !== -1) d.directory = d.id.slice(0, index);
-    else d.directory = EMPTY_NAME;
-    d.text =
-      (d.directory !== EMPTY_NAME && d.id.replace(d.directory + "/", "")) ||
-      d.id;
-
-    const lastSlash = d.id.lastIndexOf("/");
-    d.fileName = d.id.slice(lastSlash !== -1 ? lastSlash + 1 : 0);
-  });
-
-  return trimmedNetwork;
 }
 
 export function transform(
