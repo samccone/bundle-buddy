@@ -1,6 +1,5 @@
 import {
   requiredBy,
-  directRequires,
   calculateTransitiveRequires,
   edgesToGraph,
 } from ".";
@@ -32,13 +31,11 @@ it("generates a flattend graph", () => {
 });
 
 it("calculate transitive requires cycles", () => {
-  const input = {
-    a: { requiredBy: ["b"] },
-    c: { requiredBy: ["a"] },
-    b: { requiredBy: ["c", "a"] },
+  const shared = {
+    a: { requires: new Set(["b", "c"]) },
+    b: { requires: new Set(["a"]) },
+    c: { requires: new Set(["b"]) },
   };
-
-  const shared = directRequires(input);
   expect(Array.from(calculateTransitiveRequires("a", shared)).sort()).toEqual([
     "b",
     "c",
@@ -55,40 +52,22 @@ it("calculate transitive requires cycles", () => {
 });
 
 it("calculate transitive requires", () => {
-  const input = {
-    a: { requiredBy: ["b"] },
-    c: { requiredBy: ["a"] },
-    z: { requiredBy: ["a"] },
-    q: { requiredBy: ["c"] },
+  const graph = {
+    a: { requires: new Set(["c", "z"]) },
+    b: { requires: new Set(["a"]) },
+    c: { requires: new Set(["q"]) },
   };
 
   // handles when a node is not in the graph
-  expect(
-    Array.from(calculateTransitiveRequires("foo", directRequires(input))).sort()
-  ).toEqual([]);
+  expect(Array.from(calculateTransitiveRequires("foo", graph)).sort()).toEqual(
+    []
+  );
 
-  expect(
-    Array.from(calculateTransitiveRequires("a", directRequires(input))).sort()
-  ).toEqual(["c", "q", "z"]);
-});
-
-it("builds direct requires (depends on) graph", () => {
-  const input = {
-    a: { requiredBy: ["b"] },
-    c: { requiredBy: ["a"] },
-    z: { requiredBy: ["a", "t"] },
-    q: { requiredBy: ["c"] },
-  };
-
-  const ret = directRequires(input);
-
-  expect(Array.from(ret["a"].requires).sort()).toEqual(["c", "z"]);
-
-  expect(Array.from(ret["b"].requires)).toEqual(["a"]);
-
-  expect(Array.from(ret["c"].requires).sort()).toEqual(["q"]);
-
-  expect(Array.from(ret["t"].requires).sort()).toEqual(["z"]);
+  expect(Array.from(calculateTransitiveRequires("a", graph)).sort()).toEqual([
+    "c",
+    "q",
+    "z",
+  ]);
 });
 
 it("calulates transitive required by (required by)", () => {
