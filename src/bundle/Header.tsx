@@ -1,6 +1,6 @@
 import React from "react";
 
-import { primary, mainFileColor, secondaryFileColor } from "../theme";
+import { mainFileColor, secondaryFileColor } from "../theme";
 
 import { getFileSize, getFileSizeSplit, getPercent } from "./stringFormats";
 import BarChart from "./BarChart";
@@ -14,7 +14,7 @@ export const typeColors = {
 };
 
 const frameProps = {
-  margin: { top: 5, right: 50, left: 140 },
+  margin: { top: 5, left: 140 },
   oAccessor: (d: SizeData) => d.name,
   rAccessor: (d: SizeData) => d.totalBytes,
   oPadding: 10,
@@ -45,40 +45,6 @@ const frameProps = {
       </div>
     );
   },
-};
-
-const directoryProps = {
-  ...frameProps,
-  additionalDefs: [
-    <pattern
-      key="1"
-      id="dags-primary"
-      patternUnits="userSpaceOnUse"
-      width="4"
-      height="4"
-    >
-      <path
-        d="M 0,4 l 4,-4 M -1,1 l 2,-2 M 3,5 l 2,-2"
-        shapeRendering="auto"
-        stroke={primary}
-        strokeLinecap="square"
-      />
-    </pattern>,
-    <pattern
-      key="2"
-      id="dags"
-      patternUnits="userSpaceOnUse"
-      width="4"
-      height="4"
-    >
-      <path
-        d="M 0,4 l 4,-4 M -1,1 l 2,-2 M 3,5 l 2,-2"
-        shapeRendering="auto"
-        stroke={"#ddd"}
-        strokeLinecap="square"
-      />
-    </pattern>,
-  ],
 };
 
 type Props = {
@@ -177,7 +143,7 @@ export default function ByTypeBarChart(props: Props) {
                   directories
                 </p>
               </div>
-              <BarChart {...directoryProps} data={directories} />
+              <BarChart {...frameProps} data={directories} />
             </div>
           </div>
         </div>

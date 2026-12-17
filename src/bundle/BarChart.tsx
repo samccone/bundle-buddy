@@ -1,20 +1,15 @@
 import React from "react";
 import { scaleLinear } from "d3-scale";
 
-//handle pattern
-
 type Props = {
-  margin: { top?: number; bottom?: number; left?: number };
+  margin: { top?: number; left?: number };
   barHeight?: number;
-  rExtent?: [number, number];
   oAccessor: (d: any) => string;
   oLabel: (d: any, o: string, r: number) => string | React.JSX.Element;
   rAccessor: (d: any) => number;
   bar?: (d: any, width: number | string | undefined) => React.JSX.Element;
   oPadding?: number;
-  foregroundGraphics?: React.JSX.Element | React.JSX.Element[];
   data?: any[];
-  onBarClick?: (id: string) => {} | React.Dispatch<string> | undefined | void;
 };
 
 export default function BarChart(props: Props) {
@@ -27,8 +22,6 @@ export default function BarChart(props: Props) {
     bar,
     oPadding = 3,
     barHeight = 45,
-    onBarClick,
-    rExtent
   } = props;
 
   const max = data.reduce((p, c) => {
@@ -38,7 +31,7 @@ export default function BarChart(props: Props) {
   }, 0);
 
   const percentScale = scaleLinear()
-    .domain(rExtent || [0, max || 1])
+    .domain([0, max || 1])
     .range([0, 100]);
 
   return (
@@ -49,8 +42,7 @@ export default function BarChart(props: Props) {
           const r = rAccessor(d);
           return (
             <div
-              className={`flex ${(onBarClick && "pointer") || ""}`}
-              onClick={onBarClick && (() => onBarClick(d.id))}
+              className="flex"
               style={{
                 height: barHeight,
                 padding: oPadding
