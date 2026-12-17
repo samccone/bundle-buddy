@@ -29,6 +29,7 @@ async function download(props: ProcessedImportState) {
   a.setAttribute("download", "bundle-buddy-share.json");
   a.href = objectURL;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(objectURL), 0);
 }
 
 export function getDirectories(rollups: ProcessedImportState["rollups"]) {

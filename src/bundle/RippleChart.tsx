@@ -425,7 +425,7 @@ export default function RippleChart(props: Props) {
                 );
               })}
             {hover && (
-              <g style={{ filter: "url(#dropshadow" }}>
+              <g style={{ filter: "url(#dropshadow)" }}>
                 {showNodes.map((d, i) => {
                   const n = usedNodes[d.id];
                   return (
