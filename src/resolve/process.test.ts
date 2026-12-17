@@ -1,4 +1,4 @@
-import { getTrimmedNetwork } from "./process";
+import { getTrimmedNetwork, transform } from "./process";
 
 it("creates nodes from ", () => {
   expect(
@@ -60,4 +60,26 @@ it("creates nodes from ", () => {
       },
     ],
   });
+});
+
+it("preserves @scope/pkg and relative node_modules package names", () => {
+  const network = getTrimmedNetwork(
+    [
+      { source: "src/app.js", target: "node_modules/@babel/runtime/helpers/a.js" },
+      { source: "src/app.js", target: "../node_modules/@babel/core/index.js" },
+    ],
+    {
+      files: {
+        "src/app.js": { totalBytes: 100 },
+        "node_modules/@babel/runtime/helpers/a.js": { totalBytes: 40 },
+        "../node_modules/@babel/core/index.js": { totalBytes: 60 },
+      },
+      totalBytes: 200,
+    }
+  );
+  expect(network.nodes.map((n) => [n.id, n.text, n.totalBytes])).toEqual([
+    ["src/app.js", "app.js", 100],
+    ["node_modules/@babel/runtime", "@babel/runtime", 40],
+    ["node_modules/@babel/core", "@babel/core", 60],
+  ]);
 });

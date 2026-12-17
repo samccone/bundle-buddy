@@ -15,9 +15,21 @@ import {
   calculateTransitiveRequires,
   edgesToGraph,
 } from "../graph";
-import { findDuplicateModules } from "./duplicateModules";
+import {
+  findDuplicateModules,
+  splitBySemanticModulePath,
+} from "./duplicateModules";
 
 const EMPTY_NAME = "No Directory";
+
+function getNodeModulePackage(filePath: string): string | null {
+  const parts = splitBySemanticModulePath(filePath);
+  const index = parts.indexOf("node_modules");
+  if (index === -1 || index + 1 >= parts.length) {
+    return null;
+  }
+  return `node_modules/${parts[index + 1]}`;
+}
 
 function values<V>(entity: { [k: string]: V }): V[] {
   const ret: V[] = [];
@@ -181,9 +193,7 @@ export function getTrimmedNetwork(
       addedNodes[fileName] = true;
       let importedShortedName, importedFileName;
       if (typeof e.target === "string") {
-        importedShortedName = e.target.includes("node_modules")
-          ? e.target.split("/").slice(0, 2).join("/")
-          : e.target;
+        importedShortedName = getNodeModulePackage(e.target) ?? e.target;
         importedFileName = e.target;
       }
 
