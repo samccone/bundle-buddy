@@ -51,7 +51,7 @@ it("stays on the importer and renders the error when graph JSON is invalid", asy
 
 it("includes sourcemap filenames rather than array indices in error reports", () => {
   const { importError, importErrorUri } = buildImportErrorReport(
-    { bundleSizes: {}, sourceMapProcessError: new Error("bad map") },
+    { sourceMapProcessError: new Error("bad map") },
     {
       graphFile: { name: "stats.json" },
       sourceMapFiles: [new File([], "a.js.map"), new File([], "b.js.map")],
