@@ -118,3 +118,30 @@ it("aggregates node_modules bytes independently of edge order and includes edgel
   });
   expect(byId(reversed)).toEqual(byId(forward));
 });
+
+it("includes extensionless files in rollups and avoids NaN on zero total", () => {
+  const { rollups } = transform(
+    [],
+    {
+      files: {
+        "src/app.js": { totalBytes: 75 },
+        "webpack/runtime/define_property_getters": { totalBytes: 25 },
+      },
+      totalBytes: 100,
+    },
+    []
+  );
+  expect(rollups.value).toBe(100);
+  expect(rollups.fileTypes).toEqual([
+    { name: "js", totalBytes: 75, pct: 0.75 },
+    { name: "No Extension", totalBytes: 25, pct: 0.25 },
+  ]);
+  expect(rollups.directories).toEqual([
+    { name: "src", totalBytes: 75, pct: 0.75 },
+    { name: "webpack", totalBytes: 25, pct: 0.25 },
+  ]);
+
+  const empty = transform([], { files: { "a.js": { totalBytes: 0 } }, totalBytes: 0 }, []);
+  expect(empty.rollups.fileTypes[0].pct).toBe(0);
+  expect(empty.rollups.directories[0].pct).toBe(0);
+});

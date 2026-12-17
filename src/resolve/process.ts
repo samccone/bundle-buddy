@@ -21,6 +21,7 @@ import {
 } from "./duplicateModules";
 
 const EMPTY_NAME = "No Directory";
+const EMPTY_EXTENSION = "No Extension";
 
 function getNodeModulePackage(filePath: string): string | null {
   const parts = splitBySemanticModulePath(filePath);
@@ -106,45 +107,45 @@ function getRollups(files: { [fileName: string]: BundledFile }) {
     const index = key.lastIndexOf("/");
     const fileName = key.slice(index + 1).split(/\./g);
 
-    if (fileName.length > 1) {
-      const extension = fileName[fileName.length - 1].split("?")[0];
+    const extension =
+      fileName.length > 1
+        ? fileName[fileName.length - 1].split("?")[0]
+        : EMPTY_EXTENSION;
 
-      const parentIndex = key.indexOf("/");
-      let parent = EMPTY_NAME;
+    const parentIndex = key.indexOf("/");
+    const parent = parentIndex !== -1 ? key.slice(0, parentIndex) : EMPTY_NAME;
 
-      if (parentIndex !== -1) {
-        parent = key.slice(0, parentIndex);
-      }
+    if (summary.fileTypes[extension]) {
+      summary.fileTypes[extension].totalBytes += files[key].totalBytes;
+    } else {
+      summary.fileTypes[extension] = {
+        name: extension,
+        totalBytes: files[key].totalBytes,
+      };
+    }
 
-      if (summary.fileTypes[extension]) {
-        summary.fileTypes[extension].totalBytes += files[key].totalBytes;
-      } else {
-        summary.fileTypes[extension] = {
-          name: extension,
-          totalBytes: files[key].totalBytes,
-        };
-      }
-
-      if (summary.directories[parent]) {
-        summary.directories[parent].totalBytes += files[key].totalBytes;
-      } else {
-        summary.directories[parent] = {
-          name: parent,
-          totalBytes: files[key].totalBytes,
-        };
-      }
+    if (summary.directories[parent]) {
+      summary.directories[parent].totalBytes += files[key].totalBytes;
+    } else {
+      summary.directories[parent] = {
+        name: parent,
+        totalBytes: files[key].totalBytes,
+      };
     }
   });
+
+  const toPct = (bytes: number) =>
+    summary.value === 0 ? 0 : bytes / summary.value;
 
   return {
     value: summary.value,
     fileTypes: values(summary.fileTypes).map((d) => ({
       ...d,
-      pct: d.totalBytes / summary.value,
+      pct: toPct(d.totalBytes),
     })),
     directories: values(summary.directories).map((d) => ({
       ...d,
-      pct: d.totalBytes / summary.value,
+      pct: toPct(d.totalBytes),
     })),
   };
 }
