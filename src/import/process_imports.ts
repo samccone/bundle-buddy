@@ -93,13 +93,9 @@ export function buildImportErrorReport(
       importError = "";
     }
 
-    reportUri.addError(
-      Object.keys(files.sourceMapFiles.map((f) => f.name)).join(","),
-      processed.sourceMapProcessError
-    );
-    importError += `${Object.keys(files.sourceMapFiles.map((f) => f.name)).join(
-      ","
-    )}: ${processed.sourceMapProcessError}`;
+    const sourceMapNames = files.sourceMapFiles.map((f) => f.name).join(",");
+    reportUri.addError(sourceMapNames, processed.sourceMapProcessError);
+    importError += `${sourceMapNames}: ${processed.sourceMapProcessError}`;
   }
 
   return {

@@ -21,8 +21,9 @@ function isProcessedImportState(
   );
 }
 
-class ImportSelector extends Component {
+class ImportSelector extends Component<{}, { importError?: string }> {
   existingImportInput: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
+  state: { importError?: string } = {};
 
   constructor(props: {}) {
     super(props);
@@ -35,11 +36,20 @@ class ImportSelector extends Component {
       return;
     }
 
-    const previousState = await decompressJson(file);
-    if (!isProcessedImportState(previousState)) {
-      throw new Error("invalid project export");
+    this.setState({ importError: undefined });
+    try {
+      const previousState = await decompressJson(file);
+      if (!isProcessedImportState(previousState)) {
+        throw new Error("invalid project export");
+      }
+      navigateToBundle(previousState);
+    } catch (e) {
+      this.setState({
+        importError: `Failed to import ${file.name}: ${
+          e instanceof Error ? e.message : String(e)
+        }`,
+      });
     }
-    navigateToBundle(previousState);
   }
 
   render() {
@@ -158,10 +168,18 @@ class ImportSelector extends Component {
               type="file"
               ref={this.existingImportInput}
               accept=".json"
-              onInput={async () => await this.onExistingImportInput()}
+              onInput={() => void this.onExistingImportInput()}
             />
           </button>
         </div>
+        {this.state.importError != null ? (
+          <div
+            className="error"
+            style={{ color: "var(--default-text)", marginTop: 12 }}
+          >
+            {this.state.importError}
+          </div>
+        ) : null}
       </div>
     );
   }
