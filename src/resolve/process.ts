@@ -7,25 +7,27 @@ import {
   FlattendGraph,
   ProcessedBundle,
   BundledFile,
-  // TrimmedNetwork,
-  // BundleNetworkCount,
 } from "../types";
 import {
   requiredBy,
   calculateTransitiveRequires,
   edgesToGraph,
 } from "../graph";
-import { findDuplicateModules } from "./duplicateModules";
+import {
+  findDuplicateModules,
+  splitBySemanticModulePath,
+} from "./duplicateModules";
 
 const EMPTY_NAME = "No Directory";
+const EMPTY_EXTENSION = "No Extension";
 
-function values<V>(entity: { [k: string]: V }): V[] {
-  const ret: V[] = [];
-  for (const o of Object.keys(entity)) {
-    ret.push(entity[o]);
+function getNodeModulePackage(filePath: string): string | null {
+  const parts = splitBySemanticModulePath(filePath);
+  const index = parts.indexOf("node_modules");
+  if (index === -1 || index + 1 >= parts.length) {
+    return null;
   }
-
-  return ret;
+  return `node_modules/${parts[index + 1]}`;
 }
 
 function nodesToTreeMap(data: ProcessedBundle): TreemapNode[] {
@@ -64,8 +66,6 @@ function nodesToTreeMap(data: ProcessedBundle): TreemapNode[] {
   return rel;
 }
 
-// noopener noreferrer
-
 function getRollups(files: { [fileName: string]: BundledFile }) {
   const summary: {
     value: number;
@@ -94,45 +94,45 @@ function getRollups(files: { [fileName: string]: BundledFile }) {
     const index = key.lastIndexOf("/");
     const fileName = key.slice(index + 1).split(/\./g);
 
-    if (fileName.length > 1) {
-      const extension = fileName[fileName.length - 1].split("?")[0];
+    const extension =
+      fileName.length > 1
+        ? fileName[fileName.length - 1].split("?")[0]
+        : EMPTY_EXTENSION;
 
-      const parentIndex = key.indexOf("/");
-      let parent = EMPTY_NAME;
+    const parentIndex = key.indexOf("/");
+    const parent = parentIndex !== -1 ? key.slice(0, parentIndex) : EMPTY_NAME;
 
-      if (parentIndex !== -1) {
-        parent = key.slice(0, parentIndex);
-      }
+    if (summary.fileTypes[extension]) {
+      summary.fileTypes[extension].totalBytes += files[key].totalBytes;
+    } else {
+      summary.fileTypes[extension] = {
+        name: extension,
+        totalBytes: files[key].totalBytes,
+      };
+    }
 
-      if (summary.fileTypes[extension]) {
-        summary.fileTypes[extension].totalBytes += files[key].totalBytes;
-      } else {
-        summary.fileTypes[extension] = {
-          name: extension,
-          totalBytes: files[key].totalBytes,
-        };
-      }
-
-      if (summary.directories[parent]) {
-        summary.directories[parent].totalBytes += files[key].totalBytes;
-      } else {
-        summary.directories[parent] = {
-          name: parent,
-          totalBytes: files[key].totalBytes,
-        };
-      }
+    if (summary.directories[parent]) {
+      summary.directories[parent].totalBytes += files[key].totalBytes;
+    } else {
+      summary.directories[parent] = {
+        name: parent,
+        totalBytes: files[key].totalBytes,
+      };
     }
   });
 
+  const toPct = (bytes: number) =>
+    summary.value === 0 ? 0 : bytes / summary.value;
+
   return {
     value: summary.value,
-    fileTypes: values(summary.fileTypes).map((d) => ({
+    fileTypes: Object.values(summary.fileTypes).map((d) => ({
       ...d,
-      pct: d.totalBytes / summary.value,
+      pct: toPct(d.totalBytes),
     })),
-    directories: values(summary.directories).map((d) => ({
+    directories: Object.values(summary.directories).map((d) => ({
       ...d,
-      pct: d.totalBytes / summary.value,
+      pct: toPct(d.totalBytes),
     })),
   };
 }
@@ -166,94 +166,49 @@ export function getTrimmedNetwork(
   graphEdges: GraphEdges,
   fileSizes: ProcessedBundle
 ) {
-  const addedNodes: { [name: string]: boolean } = {};
-  const addedEdges: { [name: string]: boolean } = {};
-
   const trimmedNodes: { [name: string]: TrimmedDataNode } = {};
   const trimmedEdges: { [edgeKey: string]: Imported } = {};
 
-  //Add node from edges
-  graphEdges.forEach((e) => {
-    //trimmed network functions
-    const fileName = typeof e.source === "string" && e.source;
-
-    if (fileName) {
-      addedNodes[fileName] = true;
-      let importedShortedName, importedFileName;
-      if (typeof e.target === "string") {
-        importedShortedName = e.target.includes("node_modules")
-          ? e.target.split("/").slice(0, 2).join("/")
-          : e.target;
-        importedFileName = e.target;
-      }
-
-      //if fileName does not include node modules
-      if (!fileName.includes("node_modules")) {
-        //add filename
-        if (!trimmedNodes[fileName]) {
-          trimmedNodes[fileName] = initializeNode(
-            fileName,
-            fileSizes.files[fileName] && fileSizes.files[fileName].totalBytes
-          );
-        }
-
-        if (importedFileName && importedShortedName) {
-          const edgeKey = `${importedShortedName} -> ${fileName}`;
-          if (!addedEdges[edgeKey]) {
-            addedEdges[edgeKey] = true;
-            trimmedEdges[edgeKey] = {
-              fileName,
-              imported: importedShortedName,
-              importedFileNames: [],
-            };
-          }
-          if (importedFileName !== importedShortedName) {
-            trimmedEdges[edgeKey].importedFileNames!.push(importedFileName);
-          }
-
-          //add shortened name
-          if (!trimmedNodes[importedShortedName]) {
-            addedNodes[importedFileName] = true;
-
-            trimmedNodes[importedShortedName] = initializeNode(
-              importedShortedName,
-              fileSizes.files[importedFileName]?.totalBytes ?? 0
-            );
-          }
-        }
-      }
-
-      //aggregate total bytes for node_modules files under shortend name
-      if (
-        importedShortedName &&
-        importedFileName &&
-        !addedNodes[importedFileName] &&
-        trimmedNodes[importedShortedName]
-      ) {
-        addedNodes[importedFileName] = true;
-
-        if (fileSizes.files[importedFileName]) {
-          trimmedNodes[importedShortedName].totalBytes +=
-            fileSizes.files[importedFileName].totalBytes || 0;
-        }
-      }
+  for (const e of graphEdges) {
+    if (typeof e.source !== "string" || !e.source) {
+      continue;
     }
-  });
-
-  //Add any additional nodes from file sizes that were not in edges
-  Object.keys(fileSizes.files).forEach((fileName) => {
-    if (!addedNodes[fileName]) {
-      if (!fileName.includes("node_modules")) {
-        trimmedNodes[fileName] = initializeNode(
-          fileName,
-          fileSizes.files[fileName].totalBytes
-        );
-      }
+    if (getNodeModulePackage(e.source) !== null) {
+      continue;
     }
-  });
+
+    const fileName = e.source;
+    trimmedNodes[fileName] ??= initializeNode(fileName, 0);
+
+    if (typeof e.target !== "string" || !e.target) {
+      continue;
+    }
+    const importedFileName = e.target;
+    const importedShortedName =
+      getNodeModulePackage(importedFileName) ?? importedFileName;
+    const edgeKey = `${importedShortedName} -> ${fileName}`;
+    trimmedEdges[edgeKey] ??= {
+      fileName,
+      imported: importedShortedName,
+      importedFileNames: [],
+    };
+    if (importedFileName !== importedShortedName) {
+      trimmedEdges[edgeKey].importedFileNames?.push(importedFileName);
+    }
+    trimmedNodes[importedShortedName] ??= initializeNode(
+      importedShortedName,
+      0
+    );
+  }
+
+  for (const [fileName, file] of Object.entries(fileSizes.files)) {
+    const nodeId = getNodeModulePackage(fileName) ?? fileName;
+    trimmedNodes[nodeId] ??= initializeNode(nodeId, 0);
+    trimmedNodes[nodeId].totalBytes += file.totalBytes || 0;
+  }
 
   //Add requires / required by and transitive fields
-  const counts: FlattendGraph = edgesToGraph(values(trimmedEdges));
+  const counts: FlattendGraph = edgesToGraph(Object.values(trimmedEdges));
   const transitiveRequiredBy = requiredBy(counts);
 
   for (const fileName of Object.keys(counts)) {
@@ -277,24 +232,10 @@ export function getTrimmedNetwork(
     trimmedNodes[fileName].transitiveRequiresSize = transitiveRequiresSize;
   }
 
-  const trimmedNetwork = {
-    nodes: values(trimmedNodes),
-    edges: values(trimmedEdges),
+  return {
+    nodes: Object.values(trimmedNodes),
+    edges: Object.values(trimmedEdges),
   };
-
-  trimmedNetwork.nodes.forEach((d) => {
-    const index = d.id.indexOf("/");
-    if (index !== -1) d.directory = d.id.slice(0, index);
-    else d.directory = EMPTY_NAME;
-    d.text =
-      (d.directory !== EMPTY_NAME && d.id.replace(d.directory + "/", "")) ||
-      d.id;
-
-    const lastSlash = d.id.lastIndexOf("/");
-    d.fileName = d.id.slice(lastSlash !== -1 ? lastSlash + 1 : 0);
-  });
-
-  return trimmedNetwork;
 }
 
 export function transform(

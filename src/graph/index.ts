@@ -1,41 +1,19 @@
 import { Imported, FlattendGraph } from "../types";
 
-export interface RequireGraph {
-  [target: string]: {
-    requires: Set<string>;
-  };
-}
-
 export function edgesToGraph(edges: Imported[]): FlattendGraph {
   const ret: FlattendGraph = {};
 
-  // materialze the graph with all nodes.
   for (const edge of edges) {
-    if (ret[edge.fileName] == null) {
-      ret[edge.fileName] = {
-        requires: new Set<string>(),
-        requiredBy: new Set<string>(),
-      };
-    }
-
-    if (ret[edge.imported] == null) {
-      ret[edge.imported] = {
-        requires: new Set<string>(),
-        requiredBy: new Set<string>(),
-      };
-    }
-  }
-
-  for (const key of Object.keys(ret)) {
-    for (const edge of Object.values(edges)) {
-      if (edge.fileName === key) {
-        ret[key].requires.add(edge.imported);
-      }
-
-      if (edge.imported === key) {
-        ret[key].requiredBy.add(edge.fileName);
-      }
-    }
+    ret[edge.fileName] ??= {
+      requires: new Set<string>(),
+      requiredBy: new Set<string>(),
+    };
+    ret[edge.imported] ??= {
+      requires: new Set<string>(),
+      requiredBy: new Set<string>(),
+    };
+    ret[edge.fileName].requires.add(edge.imported);
+    ret[edge.imported].requiredBy.add(edge.fileName);
   }
 
   return ret;
@@ -99,7 +77,7 @@ function getModules(
  */
 export function calculateTransitiveRequires(
   nodeId: string,
-  graph: RequireGraph
+  graph: Record<string, { requires: Set<string> }>
 ): Set<string> {
   const ret = new Set<string>();
 
@@ -107,7 +85,7 @@ export function calculateTransitiveRequires(
     return ret;
   }
 
-  const toScan = graph[nodeId].requires;
+  const toScan = new Set(graph[nodeId].requires);
 
   while (toScan.size) {
     for (const n of toScan) {
@@ -132,28 +110,6 @@ export function calculateTransitiveRequires(
 
   if (ret.has(nodeId)) {
     ret.delete(nodeId);
-  }
-
-  return ret;
-}
-
-/**
- * Determines the number of nodes that a given node directly depends on
- * @param d network
- */
-export function directRequires(d: {
-  [target: string]: { requiredBy: string[] | Set<string> };
-}): RequireGraph {
-  const ret: RequireGraph = {};
-
-  for (const [target, { requiredBy }] of Object.entries(d)) {
-    for (const v of Array.from(requiredBy)) {
-      if (ret[v] == null) {
-        ret[v] = { requires: new Set() };
-      }
-
-      ret[v].requires.add(target);
-    }
   }
 
   return ret;

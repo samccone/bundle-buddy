@@ -74,3 +74,32 @@ it("handles multiple duplicate modules", () => {
   expect(ret[1].key).toBe("lap");
   expect(ret[1].value.sort()).toEqual(["<PROJECT ROOT>", "wow"]);
 });
+
+it("reports nested duplicate packages even when there is no root copy", () => {
+  const ret = findDuplicateModules([
+    "node_modules/a/node_modules/tap/index.js",
+    "node_modules/b/node_modules/tap/index.js",
+  ]);
+  expect(ret.length).toBe(1);
+  expect(ret[0].key).toBe("tap");
+  expect(ret[0].value.sort()).toEqual(["a", "b"]);
+
+  const three = findDuplicateModules([
+    "node_modules/a/node_modules/tap/index.js",
+    "node_modules/b/node_modules/tap/index.js",
+    "node_modules/c/node_modules/tap/index.js",
+  ]);
+  expect(three[0].value.sort()).toEqual(["a", "b", "c"]);
+});
+
+it("ignores trailing node_modules paths without a package name", () => {
+  expect(
+    findDuplicateModules([
+      "node_modules",
+      "node_modules/",
+      "node_modules/@scope",
+      "a/node_modules/",
+      "b/node_modules",
+    ])
+  ).toEqual([]);
+});
