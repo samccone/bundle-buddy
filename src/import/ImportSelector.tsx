@@ -88,26 +88,6 @@ class ImportSelector extends Component {
               </button>
             </Link>
             <Link
-              to="/create-react-app"
-              aria-label="create-react-app project import"
-              className="no-link-underline "
-            >
-              <button
-                aria-hidden
-                tabIndex={-1}
-                className={`type-button project-import`}
-              >
-                <img
-                  width="35px"
-                  height="36px"
-                  className="rollup-logo"
-                  alt="create react app logo"
-                  src="/img/webpack_logo.png"
-                />
-                <span>Create React App</span>
-              </button>
-            </Link>
-            <Link
               to="/rollup"
               aria-label="rollup project import"
               className="no-link-underline "
