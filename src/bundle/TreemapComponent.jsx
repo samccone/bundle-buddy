@@ -48,9 +48,9 @@ function calculatePos(node) {
 function reposition(root, width, height, zoomed, padding) {
   treemap().tile(treemapBinary).size([width, height])(root);
 
-  const zoomedEl = zoomed
-    ? root.descendants().find((node) => node.data.name === zoomed)
-    : root;
+  const zoomedEl =
+    (zoomed && root.descendants().find((node) => node.data.name === zoomed)) ||
+    root;
 
   if (zoomedEl.depth > 0) {
     const scaleX = (root.x1 - root.x0) / (zoomedEl.x1 - zoomedEl.x0);

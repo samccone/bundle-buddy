@@ -28,15 +28,7 @@ export default function Analyze(props: Props) {
 
   const { nodes = [], edges = [] } = network;
 
-  const max =
-    network &&
-    network.nodes &&
-    network.nodes.sort((a, b) => {
-      if (a.totalBytes == null || b.totalBytes == null) {
-        return 0;
-      }
-      return b.totalBytes - a.totalBytes;
-    })[0].totalBytes;
+  const max = nodes.reduce((m, n) => Math.max(m, n.totalBytes ?? 0), 0);
 
   let withNodeModules = 0;
   let withoutNodeModules = 0;
