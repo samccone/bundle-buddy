@@ -48,6 +48,9 @@ importers:
       jsdom:
         specifier: ^31.0.1
         version: 31.3.0
+      rolldown:
+        specifier: ^1.4.0
+        version: 1.4.0
       rollup:
         specifier: ^5.2.1
         version: 5.2.1

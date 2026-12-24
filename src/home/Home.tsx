@@ -7,12 +7,15 @@ import ImportSelector from "../import/ImportSelector";
 import "./home.css";
 
 const GRAPH_FILE_NAMES: Record<ImportTypes, string> = {
-  [ImportTypes.WEBPACK]: "stats.json",
-  [ImportTypes.RSPACK]: "stats.json",
   [ImportTypes.VITE]: "graph.json",
+  [ImportTypes.ROLLDOWN]: "analyze-data.json",
+  [ImportTypes.RSPACK]: "stats.json",
+  [ImportTypes.BUN]: "metafile.json",
+  [ImportTypes.ESBUILD]: "esbuild.json",
+  [ImportTypes.TURBOPACK]: "webpack-stats.json",
+  [ImportTypes.WEBPACK]: "stats.json",
   [ImportTypes.ROLLUP]: "graph.json",
   [ImportTypes.PARCEL]: "bundle-buddy.json",
-  [ImportTypes.ESBUILD]: "esbuild.json",
   [ImportTypes.SOURCEMAPS]: "",
 };
 

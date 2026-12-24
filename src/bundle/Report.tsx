@@ -87,17 +87,10 @@ export default function Report(props: Props) {
               )}
               <div className="grey600">
                 <p>
-                  Run <code>{`(npm or yarn) list <package_name>`}</code> with
-                  the duplicated module name to see the associations between
-                  duplicated modules. To prevent this automatically see{" "}
-                  <a
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href="https://github.com/formidablelabs/inspectpack/"
-                  >
-                    inspectpack
-                  </a>
-                  .
+                  Run <code>pnpm why &lt;package&gt;</code>,{" "}
+                  <code>npm ls &lt;package&gt;</code>, or{" "}
+                  <code>yarn why &lt;package&gt;</code> to inspect which
+                  dependencies pull in multiple versions of a package.
                 </p>
               </div>
             </div>

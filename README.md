@@ -4,7 +4,7 @@
 
 see what code is in your web bundle, how it got there, and what is duplicated across chunks. 100% client-side, live at https://bundle-buddy.com.
 
-works with **webpack**, **rspack**, **vite / rolldown**, **rollup**, **parcel**, **esbuild**, or **sourcemaps only** (drop `.map` files from any bundler, or import a saved analysis).
+works with **vite**, **rolldown (oxc)**, **rspack**, **bun**, **esbuild**, **turbopack (next.js)**, **webpack**, **rollup**, **parcel**, or **sourcemaps only** (drop `.map` files from any bundler, or import a saved analysis).
 
 ### features
 

@@ -265,3 +265,61 @@ it("validates Vite graph.json shape and navigates to /vite/resolve on valid inpu
     expect(window.location.pathname).toBe("/vite/resolve");
   });
 });
+
+it("imports Rolldown analyze-data.json and Bun metafile.json without sourcemaps", async () => {
+  window.history.replaceState(null, "", "/rolldown");
+  const rdImporter = renderIntoBody(
+    <Importer
+      graphFileName="analyze-data.json"
+      importType={ImportTypes.ROLLDOWN}
+    />
+  );
+  expect(rdImporter.querySelector("#sourcemap")).toBeNull();
+  const rdInput = rdImporter.querySelector<HTMLInputElement>("#stats");
+  if (!rdInput) throw new Error("expected stats input");
+
+  selectFiles(rdInput, [
+    new File(
+      [
+        JSON.stringify({
+          chunks: [{ name: "main.js", size: 100, moduleIndices: [0, 1] }],
+          modules: [
+            { path: "src/app.js", size: 60 },
+            { path: "src/util.js", size: 40, importers: [0] },
+          ],
+        }),
+      ],
+      "analyze-data.json"
+    ),
+  ]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(window.location.pathname).toBe("/rolldown/resolve");
+  });
+
+  window.history.replaceState(null, "", "/bun");
+  const bunImporter = renderIntoBody(
+    <Importer graphFileName="metafile.json" importType={ImportTypes.BUN} />
+  );
+  expect(bunImporter.querySelector("#sourcemap")).toBeNull();
+  const bunInput = bunImporter.querySelector<HTMLInputElement>("#stats");
+  if (!bunInput) throw new Error("expected stats input");
+
+  selectFiles(bunInput, [
+    new File(
+      [
+        JSON.stringify({
+          inputs: { "src/a.ts": { bytes: 50, imports: [] } },
+          outputs: {
+            "dist/a.js": { bytes: 60, inputs: { "src/a.ts": { bytesInOutput: 50 } } },
+          },
+        }),
+      ],
+      "metafile.json"
+    ),
+  ]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(window.location.pathname).toBe("/bun/resolve");
+  });
+});

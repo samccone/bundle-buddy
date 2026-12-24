@@ -23,12 +23,15 @@ export interface Imported {
 export type GraphEdges = Edge[];
 
 export enum ImportTypes {
-  WEBPACK = "webpack",
-  RSPACK = "rspack",
   VITE = "vite",
+  ROLLDOWN = "rolldown",
+  RSPACK = "rspack",
+  BUN = "bun",
+  ESBUILD = "esbuild",
+  TURBOPACK = "turbopack",
+  WEBPACK = "webpack",
   ROLLUP = "rollup",
   PARCEL = "parcel",
-  ESBUILD = "esbuild",
   SOURCEMAPS = "sourcemaps",
 }
 
@@ -190,11 +193,34 @@ export interface EsBuildMetadata {
   outputs: {
     [path: string]: {
       bytes: number;
-      inputs: {
+      inputs?: {
         [path: string]: {
           bytesInOutput: number;
         };
       };
     };
   };
+}
+
+/**
+ * JSON emitted by Rolldown's built-in `bundleAnalyzerPlugin({ format: "json" })`.
+ */
+export interface RolldownAnalyzeData {
+  meta?: {
+    bundler?: string;
+    version?: string;
+  };
+  chunks: Array<{
+    id?: string;
+    name: string;
+    size: number;
+    type?: string;
+    moduleIndices: number[];
+  }>;
+  modules: Array<{
+    id?: string;
+    path: string;
+    size: number;
+    importers?: number[];
+  }>;
 }

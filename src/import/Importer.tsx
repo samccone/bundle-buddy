@@ -14,6 +14,11 @@ import {
 import { navigateToBundle, navigateToResolve } from "../routes";
 import { parseEsBuildMetadata, toEdges, toProcessedBundles } from "./esbuild";
 import {
+  parseRolldownAnalyzeData,
+  toEdges as rolldownToEdges,
+  toProcessedBundles as rolldownToProcessedBundles,
+} from "./rolldown";
+import {
   mergeProcessedBundles,
   transformBundleFileNames,
 } from "./process_sourcemaps";
@@ -167,8 +172,12 @@ class Import extends Component<ImportProps, ImportState> {
     graphFile: File | undefined,
     importType: ImportTypes
   ) {
-    // ESBuild does not need sourcemap files.
-    if (importType === ImportTypes.ESBUILD) {
+    // ESBuild, Bun, and Rolldown emit self-contained metadata JSON (no sourcemaps needed).
+    if (
+      importType === ImportTypes.ESBUILD ||
+      importType === ImportTypes.BUN ||
+      importType === ImportTypes.ROLLDOWN
+    ) {
       return graphFile != null;
     }
 
@@ -184,20 +193,39 @@ class Import extends Component<ImportProps, ImportState> {
     const seq = ++this.loadSeq;
     const isStale = () => !this.mounted || this.loadSeq !== seq;
 
-    if (importType === ImportTypes.ESBUILD && this.state.graphFile != null) {
+    if (
+      (importType === ImportTypes.ESBUILD ||
+        importType === ImportTypes.BUN ||
+        importType === ImportTypes.ROLLDOWN) &&
+      this.state.graphFile != null
+    ) {
       const graphFile = this.state.graphFile;
       try {
-        const graphContents = parseEsBuildMetadata(
-          JSON.parse(await graphFile.text())
-        );
+        const parsed = JSON.parse(await graphFile.text());
         if (isStale()) return;
 
-        const state: ImportResolveState = {
-          graphEdges: toEdges(graphContents),
-          processedSourceMap: mergeProcessedBundles(
-            toProcessedBundles(graphContents)
-          ),
-        };
+        let state: ImportResolveState;
+        if (importType === ImportTypes.ROLLDOWN) {
+          const analyzeData = parseRolldownAnalyzeData(parsed);
+          state = {
+            graphEdges: rolldownToEdges(analyzeData),
+            processedSourceMap: mergeProcessedBundles(
+              rolldownToProcessedBundles(analyzeData)
+            ),
+          };
+        } else {
+          const graphContents = parseEsBuildMetadata(parsed);
+          state = {
+            graphEdges: toEdges(graphContents),
+            processedSourceMap: mergeProcessedBundles(
+              toProcessedBundles(graphContents)
+            ),
+          };
+        }
+
+        if (Object.keys(state.processedSourceMap.files).length === 0) {
+          throw new Error("No bundled modules found in uploaded metadata JSON");
+        }
 
         this.setState({ importError: null, importErrorUri: null });
         navigateToResolve(`/${this.props.importType}/resolve`, state);
@@ -282,7 +310,8 @@ class Import extends Component<ImportProps, ImportState> {
       let processed;
       if (
         importType === ImportTypes.WEBPACK ||
-        importType === ImportTypes.RSPACK
+        importType === ImportTypes.RSPACK ||
+        importType === ImportTypes.TURBOPACK
       ) {
         processed = await processImports({
           sourceMapContents,
@@ -345,7 +374,11 @@ class Import extends Component<ImportProps, ImportState> {
   }
 
   disableSourceMapInput(importType: ImportTypes) {
-    return importType === ImportTypes.ESBUILD;
+    return (
+      importType === ImportTypes.ESBUILD ||
+      importType === ImportTypes.BUN ||
+      importType === ImportTypes.ROLLDOWN
+    );
   }
 
   disableGraphInput(importType: ImportTypes) {
@@ -358,7 +391,7 @@ class Import extends Component<ImportProps, ImportState> {
     if (type === ImportTypes.WEBPACK) {
       sourcemaps = (
         <div className="right-spacing">
-          <p>webpack.conf.js</p>
+          <p>webpack.config.js</p>
           <code>
             <pre>
               <span className="add-diff">devtool: "source-map"</span>
@@ -566,9 +599,9 @@ plugins: [{
       instructions = (
         <div>
           <p>
-            Select one or more <code>.map</code> files from any bundler
-            (Webpack, Rspack, Vite, Rollup, esbuild, Parcel, Turbopack, Bun) — no
-            stats or graph JSON required.
+            Select one or more <code>.map</code> files from any bundler (Vite,
+            Rolldown, Webpack, Rspack, Rollup, esbuild, Parcel, Turbopack, Bun)
+            &mdash; no stats or graph JSON required.
           </p>
           <p>
             Upload multiple chunk sourcemaps together to inspect per-bundle
@@ -643,20 +676,110 @@ buildEnd() {
           </code>
         </div>
       );
+    } else if (type === ImportTypes.ROLLDOWN) {
+      instructions = (
+        <div>
+          <p>
+            Enable Rolldown&apos;s built-in{" "}
+            <code>bundleAnalyzerPlugin</code> (from{" "}
+            <code>rolldown/experimental</code>) in{" "}
+            <code>rolldown.config.ts</code> or Vite 8&apos;s{" "}
+            <code>vite.config.ts</code> to emit <code>analyze-data.json</code>:
+          </p>
+          <code>
+            <pre>
+              {`import { bundleAnalyzerPlugin } from 'rolldown/experimental';
+
+plugins: [
+  bundleAnalyzerPlugin({ fileName: 'analyze-data.json', format: 'json' }),
+]`}
+            </pre>
+            <button
+              onClick={() =>
+                toClipboard(
+                  `import { bundleAnalyzerPlugin } from 'rolldown/experimental';\nplugins: [bundleAnalyzerPlugin({ fileName: 'analyze-data.json', format: 'json' })]`
+                )
+              }
+              className="copy-button"
+              aria-label="Copy Rolldown bundleAnalyzerPlugin snippet to clipboard"
+            />
+          </code>
+        </div>
+      );
+    } else if (type === ImportTypes.BUN) {
+      instructions = (
+        <div>
+          <p>
+            Run <code>bun build</code> with{" "}
+            <code>--metafile=metafile.json</code> (or{" "}
+            <code>Bun.build(&#123; metafile: true &#125;)</code>) to generate an
+            esbuild-compatible build metafile:
+          </p>
+          <code>
+            <pre>bun build ./src/index.ts --outdir ./dist --metafile=metafile.json</pre>
+            <button
+              onClick={() =>
+                toClipboard(
+                  "bun build ./src/index.ts --outdir ./dist --metafile=metafile.json"
+                )
+              }
+              className="copy-button"
+              aria-label="Copy Bun build metafile command to clipboard"
+            />
+          </code>
+        </div>
+      );
+    } else if (type === ImportTypes.TURBOPACK) {
+      graph = (
+        <div className="right-spacing">
+          <p>via Next.js / Turbopack CLI</p>
+          <code>
+            <pre>
+              <span className="add-diff">TURBOPACK_STATS=1 next build</span>
+            </pre>
+            <button
+              onClick={() => toClipboard("TURBOPACK_STATS=1 next build")}
+              className="copy-button"
+              aria-label="Copy Turbopack stats command to clipboard"
+            />
+          </code>
+          <p>
+            Upload the generated Webpack-compatible{" "}
+            <code>webpack-stats.json</code> alongside the matching{" "}
+            <code>.js.map</code> sourcemaps from the same target (client or
+            server).
+          </p>
+        </div>
+      );
+      sourcemaps = (
+        <div className="right-spacing">
+          <p>next.config.ts</p>
+          <code>
+            <pre>
+              <span className="add-diff">productionBrowserSourceMaps: true</span>
+            </pre>
+            <button
+              onClick={() => toClipboard("productionBrowserSourceMaps: true")}
+              className="copy-button"
+              aria-label="Copy Next.js sourcemap config to clipboard"
+            />
+          </code>
+        </div>
+      );
     } else if (type === ImportTypes.PARCEL) {
       instructions = (
         <div>
           <p>
-            run <code>BUNDLE_BUDDY=true parcel build</code>&nbsp; to generate
-            the sourcemap files and bundle-buddy.json file for your project
+            Run <code>BUNDLE_BUDDY=1 parcel build</code> to generate the
+            sourcemap files and <code>bundle-buddy.json</code> for your project.
           </p>
           <code>
-            <pre>BUNDLE_BUDDY=true parcel build</pre>
+            <pre>BUNDLE_BUDDY=1 parcel build</pre>
           </code>
           <button
-            onClick={() => toClipboard("BUNDLE_BUDDY=true parcel build")}
+            onClick={() => toClipboard("BUNDLE_BUDDY=1 parcel build")}
             className="copy-button"
-            aria-label="Copy sourcemap snippet to clipboard"
+            aria-label="Copy parcel build command to clipboard"
           />
         </div>
       );

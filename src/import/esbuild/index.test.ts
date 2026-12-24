@@ -203,3 +203,73 @@ it("preserves per-bundle attribution and cross-bundle duplicates from multi-outp
     },
   ]);
 });
+
+it("supports Bun BuildOutput wrapper (with outputs array), stringified metafile, and skips empty/.map outputs", () => {
+  const bunBuildOutput = {
+    outputs: [],
+    success: true,
+    logs: [],
+    metafile: JSON.stringify({
+      inputs: {
+        "src/index.ts": {
+          bytes: 80,
+          imports: [{ path: "/abs/repo/src/utils.ts" }],
+        },
+        "src/utils.ts": { bytes: 40, imports: [] },
+      },
+      outputs: {
+        "dist/index.js": {
+          bytes: 120,
+          inputs: {
+            "src/index.ts": { bytesInOutput: 80 },
+            "src/utils.ts": { bytesInOutput: 40 },
+          },
+        },
+        "dist/index.js.map": {
+          bytes: 310,
+        },
+        "dist/empty.css": {
+          bytes: 10,
+          inputs: {},
+        },
+      },
+    }),
+  };
+
+  const parsed = parseEsBuildMetadata(bunBuildOutput);
+  expect(toEdges(parsed)).toEqual([
+    { source: "src/index.ts", target: "src/utils.ts" },
+  ]);
+  const bundles = toProcessedBundles(parsed);
+  expect(Object.keys(bundles)).toEqual(["dist/index.js"]);
+  expect(bundles["dist/index.js"].files["src/index.ts"].totalBytes).toBe(80);
+});
+
+it("reconciles longest-suffix absolute targets and ./ or / prefixed relative imports", () => {
+  const meta = parseEsBuildMetadata({
+    inputs: {
+      "index.ts": {
+        bytes: 30,
+        imports: [{ path: "/repo/src/components/index.ts" }],
+      },
+      "src/components/index.ts": { bytes: 40, imports: [] },
+      "./src/pages/a.ts": {
+        bytes: 20,
+        imports: [{ path: "../utils/b.ts" }],
+      },
+      "./src/utils/b.ts": { bytes: 25, imports: [] },
+      "/abs/pages/c.ts": {
+        bytes: 15,
+        imports: [{ path: "../utils/d.ts" }],
+      },
+      "/abs/utils/d.ts": { bytes: 15, imports: [] },
+    },
+    outputs: {},
+  });
+
+  expect(toEdges(meta)).toEqual([
+    { source: "index.ts", target: "src/components/index.ts" },
+    { source: "./src/pages/a.ts", target: "./src/utils/b.ts" },
+    { source: "/abs/pages/c.ts", target: "/abs/utils/d.ts" },
+  ]);
+});
