@@ -2,10 +2,18 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import * as esbuild from "esbuild";
+import { rolldown } from "rolldown";
+import { bundleAnalyzerPlugin } from "rolldown/experimental";
 import { rollup } from "rollup";
 import { build as viteBuild } from "vite";
 import { parseEsBuildMetadata, toEdges, toProcessedBundles } from "./esbuild";
+import {
+  parseRolldownAnalyzeData,
+  toEdges as rolldownToEdges,
+  toProcessedBundles as rolldownToProcessedBundles,
+} from "./rolldown";
 import { cleanGraph } from "./graph_process";
 import { processImports } from "./process_imports";
 import {
@@ -357,4 +365,92 @@ describe("modern JS bundler integration suite", () => {
     expect(analysis.rollups.value).toBeGreaterThan(0);
     expect(Object.keys(analysis.sourceCoverage ?? {}).length).toBeGreaterThan(0);
   });
+
+  it("ingests real Rolldown 1.4 bundleAnalyzerPlugin JSON end-to-end", async () => {
+    const outDir = path.join(tmpDir, "dist-rolldown");
+    const bundle = await rolldown({
+      input: {
+        "entry-a": path.join(tmpDir, "src/pages/entry-a.js"),
+        "entry-b": path.join(tmpDir, "src/pages/entry-b.js"),
+      },
+      plugins: [
+        bundleAnalyzerPlugin({
+          fileName: "analyze-data.json",
+          format: "json",
+        }),
+      ],
+    });
+    await bundle.write({ dir: outDir, format: "esm" });
+    await bundle.close();
+
+    const raw = JSON.parse(
+      fs.readFileSync(path.join(outDir, "analyze-data.json"), "utf8")
+    );
+    const data = parseRolldownAnalyzeData(raw);
+    const edges = rolldownToEdges(data);
+    const merged = mergeProcessedBundles(rolldownToProcessedBundles(data));
+    const analysis = transform(edges, merged, Object.keys(merged.files));
+
+    expect(analysis.rollups.bundles?.length).toBeGreaterThanOrEqual(2);
+    expect(analysis.trimmedNetwork.edges.length).toBeGreaterThanOrEqual(2);
+    const sharedNode = analysis.trimmedNetwork.nodes.find((n) =>
+      n.id.endsWith("shared.js")
+    );
+    expect(sharedNode).toBeDefined();
+    expect(sharedNode!.totalBytes).toBeGreaterThan(0);
+    expect(sharedNode!.requiredBy.length).toBe(2);
+  });
+
+  const bunBin = (() => {
+    for (const candidate of ["bun", path.join(os.homedir(), ".bun/bin/bun")]) {
+      try {
+        execFileSync(candidate, ["--version"], { stdio: "ignore" });
+        return candidate;
+      } catch {
+        // try next candidate
+      }
+    }
+    return null;
+  })();
+
+  it.skipIf(!bunBin)(
+    "ingests real Bun build --metafile output with reconciled import graph and cross-bundle duplicates",
+    () => {
+      const outDir = path.join(tmpDir, "dist-bun");
+      const metaPath = path.join(tmpDir, "bun-metafile.json");
+      execFileSync(bunBin!, [
+        "build",
+        path.join(tmpDir, "src/pages/entry-a.js"),
+        path.join(tmpDir, "src/pages/entry-b.js"),
+        "--outdir",
+        outDir,
+        "--sourcemap=linked",
+        `--metafile=${metaPath}`,
+      ]);
+
+      const raw = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+      const meta = parseEsBuildMetadata(raw);
+      const merged = mergeProcessedBundles(toProcessedBundles(meta));
+      const analysis = transform(
+        toEdges(meta),
+        merged,
+        Object.keys(merged.files)
+      );
+
+      expect(analysis.rollups.bundles?.length).toBe(2);
+      expect(analysis.trimmedNetwork.edges.length).toBeGreaterThanOrEqual(2);
+      const sharedNode = analysis.trimmedNetwork.nodes.find((n) =>
+        n.id.endsWith("shared.js")
+      );
+      expect(sharedNode).toBeDefined();
+      expect(sharedNode!.totalBytes).toBeGreaterThan(0);
+      expect(sharedNode!.requiredBy.length).toBe(2);
+
+      const dupShared = analysis.crossBundleDuplicates?.find((d) =>
+        d.fileName.endsWith("shared.js")
+      );
+      expect(dupShared).toBeDefined();
+      expect(dupShared!.wastedBytes).toBeGreaterThan(0);
+    }
+  );
 });

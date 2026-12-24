@@ -183,6 +183,80 @@ class ImportSelector extends Component<
               </button>
             </Link>
             <Link
+              to="/rolldown"
+              aria-label="rolldown project import"
+              className="no-link-underline "
+            >
+              <button
+                aria-hidden
+                tabIndex={-1}
+                className={`type-button project-import`}
+              >
+                <svg
+                  width="30"
+                  height="30"
+                  viewBox="0 0 32 32"
+                  aria-hidden="true"
+                  style={{ marginRight: 6 }}
+                >
+                  <circle cx="16" cy="16" r="14" fill="#ff7e17" />
+                  <path
+                    d="M11 10h7a5 5 0 0 1 0 10h-3l6 6h-4.5l-5.5-6v6H11V10zm4 3.5v3h3a1.5 1.5 0 0 0 0-3h-3z"
+                    fill="#fff"
+                  />
+                </svg>
+                <span>Rolldown</span>
+              </button>
+            </Link>
+            <Link
+              to="/bun"
+              aria-label="bun project import"
+              className="no-link-underline "
+            >
+              <button
+                aria-hidden
+                tabIndex={-1}
+                className={`type-button project-import`}
+              >
+                <svg
+                  width="30"
+                  height="30"
+                  viewBox="0 0 32 32"
+                  aria-hidden="true"
+                  style={{ marginRight: 6 }}
+                >
+                  <ellipse cx="16" cy="17" rx="13" ry="10.5" fill="#fbf0df" stroke="#1f1f1f" strokeWidth="2" />
+                  <circle cx="11.5" cy="16.5" r="1.8" fill="#1f1f1f" />
+                  <circle cx="20.5" cy="16.5" r="1.8" fill="#1f1f1f" />
+                  <path d="M13.5 20.5q2.5 2 5 0" fill="none" stroke="#1f1f1f" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+                <span>Bun</span>
+              </button>
+            </Link>
+            <Link
+              to="/turbopack"
+              aria-label="turbopack project import"
+              className="no-link-underline "
+            >
+              <button
+                aria-hidden
+                tabIndex={-1}
+                className={`type-button project-import`}
+              >
+                <svg
+                  width="30"
+                  height="30"
+                  viewBox="0 0 32 32"
+                  aria-hidden="true"
+                  style={{ marginRight: 6 }}
+                >
+                  <circle cx="16" cy="16" r="12" fill="none" stroke="#e61c5d" strokeWidth="3.5" strokeDasharray="56 20" />
+                  <circle cx="16" cy="16" r="5" fill="#111" />
+                </svg>
+                <span>Turbopack</span>
+              </button>
+            </Link>
+            <Link
               to="/rollup"
               aria-label="rollup project import"
               className="no-link-underline "
