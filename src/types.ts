@@ -51,6 +51,33 @@ export type SizeData = {
   color?: string;
 };
 
+export interface BundleSummary {
+  name: string;
+  totalBytes: number;
+  duplicateBytes: number;
+  uniqueBytes: number;
+  sharedWith: string[];
+  overlapBuckets: Array<{
+    bundleCount: number;
+    bytes: number;
+  }>;
+}
+
+export interface DuplicatedFile {
+  fileName: string;
+  bundles: Array<{
+    name: string;
+    bytes: number;
+  }>;
+  totalBytes: number;
+  wastedBytes: number;
+}
+
+export interface SourceFileCoverage {
+  content: string;
+  bundleLines: { [bundleName: string]: number[] };
+}
+
 export interface ProcessedImportState {
   trimmedNetwork: TrimmedNetwork;
   hierarchy: TreemapNode[];
@@ -58,11 +85,14 @@ export interface ProcessedImportState {
     value: number;
     fileTypes: SizeData[];
     directories: SizeData[];
+    bundles?: BundleSummary[];
   };
   duplicateNodeModules: Array<{
     key: string;
     value: string[];
   }>;
+  crossBundleDuplicates?: DuplicatedFile[];
+  sourceCoverage?: { [fileName: string]: SourceFileCoverage };
 }
 
 export interface TreemapNode {
@@ -99,6 +129,7 @@ export interface TrimmedDataNode {
   transitiveRequiredBy: string[];
   transitiveRequires: string[];
   transitiveRequiresSize: number;
+  bundles?: string[];
 }
 
 export interface ImportState {
@@ -109,8 +140,22 @@ export interface ImportState {
   loadingSample?: boolean;
 }
 
+export interface SingleBundleFile {
+  totalBytes: number;
+  sourceContent?: string;
+  mappedLines?: number[];
+}
+
+export interface SingleBundle {
+  files: { [fileName: string]: SingleBundleFile };
+  totalBytes: number;
+}
+
 export interface BundledFile {
   totalBytes: number;
+  bundles?: { [bundleName: string]: number };
+  sourceContent?: string;
+  bundleLines?: { [bundleName: string]: number[] };
 }
 
 export type BundledFiles = { [fileName: string]: BundledFile };
@@ -118,6 +163,7 @@ export type BundledFiles = { [fileName: string]: BundledFile };
 export interface ProcessedBundle {
   files: BundledFiles;
   totalBytes: number;
+  bundleNames?: string[];
 }
 
 export interface ImportProcess {

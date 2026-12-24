@@ -40,6 +40,8 @@ function Routes() {
           rollups={state.rollups}
           duplicateNodeModules={state.duplicateNodeModules}
           hierarchy={state.hierarchy}
+          crossBundleDuplicates={state.crossBundleDuplicates}
+          sourceCoverage={state.sourceCoverage}
         />
       </div>
     );

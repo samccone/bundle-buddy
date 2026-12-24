@@ -7,6 +7,9 @@ import {
   FlattendGraph,
   ProcessedBundle,
   BundledFile,
+  BundleSummary,
+  DuplicatedFile,
+  SourceFileCoverage,
 } from "../types";
 import {
   requiredBy,
@@ -85,8 +88,8 @@ function getRollups(files: { [fileName: string]: BundledFile }) {
     };
   } = {
     value: 0,
-    fileTypes: {},
-    directories: {},
+    fileTypes: Object.create(null),
+    directories: Object.create(null),
   };
 
   Object.keys(files).forEach((key) => {
@@ -166,8 +169,8 @@ export function getTrimmedNetwork(
   graphEdges: GraphEdges,
   fileSizes: ProcessedBundle
 ) {
-  const trimmedNodes: { [name: string]: TrimmedDataNode } = {};
-  const trimmedEdges: { [edgeKey: string]: Imported } = {};
+  const trimmedNodes: { [name: string]: TrimmedDataNode } = Object.create(null);
+  const trimmedEdges: { [edgeKey: string]: Imported } = Object.create(null);
 
   for (const e of graphEdges) {
     if (typeof e.source !== "string" || !e.source) {
@@ -201,10 +204,30 @@ export function getTrimmedNetwork(
     );
   }
 
+  const nodeBundles = new Map<string, Set<string>>();
+
   for (const [fileName, file] of Object.entries(fileSizes.files)) {
     const nodeId = getNodeModulePackage(fileName) ?? fileName;
     trimmedNodes[nodeId] ??= initializeNode(nodeId, 0);
     trimmedNodes[nodeId].totalBytes += file.totalBytes || 0;
+    if (file.bundles) {
+      let set = nodeBundles.get(nodeId);
+      if (set == null) {
+        set = new Set<string>();
+        nodeBundles.set(nodeId, set);
+      }
+      for (const [bundleName, bytes] of Object.entries(file.bundles)) {
+        if (bytes > 0) {
+          set.add(bundleName);
+        }
+      }
+    }
+  }
+
+  for (const [nodeId, set] of nodeBundles.entries()) {
+    if (set.size > 0 && trimmedNodes[nodeId]) {
+      trimmedNodes[nodeId].bundles = Array.from(set).sort();
+    }
   }
 
   //Add requires / required by and transitive fields
@@ -238,15 +261,184 @@ export function getTrimmedNetwork(
   };
 }
 
+export function extractSourceCoverage(files: {
+  [fileName: string]: BundledFile;
+}): { [fileName: string]: SourceFileCoverage } | undefined {
+  let coverage: { [fileName: string]: SourceFileCoverage } | undefined;
+  for (const fileName of Object.keys(files)) {
+    const file = files[fileName];
+    if (file.sourceContent != null) {
+      coverage ??= Object.create(null);
+      const bundleLines: { [bundleName: string]: number[] } = Object.create(null);
+      if (file.bundleLines) {
+        for (const bundleName of Object.keys(file.bundleLines)) {
+          bundleLines[bundleName] = [...file.bundleLines[bundleName]];
+        }
+      }
+      coverage![fileName] = {
+        content: file.sourceContent,
+        bundleLines: { ...bundleLines },
+      };
+    }
+  }
+  return coverage ? { ...coverage } : undefined;
+}
+
+export function computeBundleAnalysis(
+  files: { [fileName: string]: BundledFile },
+  knownBundleNames?: string[]
+): {
+  bundles?: BundleSummary[];
+  crossBundleDuplicates?: DuplicatedFile[];
+} {
+  const bundleNames = new Set<string>(knownBundleNames ?? []);
+  for (const file of Object.values(files)) {
+    if (file.bundles) {
+      for (const name of Object.keys(file.bundles)) {
+        bundleNames.add(name);
+      }
+    }
+  }
+
+  if (bundleNames.size === 0) {
+    return {};
+  }
+
+  const acc = new Map<
+    string,
+    {
+      totalBytes: number;
+      duplicateBytes: number;
+      uniqueBytes: number;
+      sharedWith: Set<string>;
+      buckets: Map<number, number>;
+    }
+  >();
+
+  for (const name of bundleNames) {
+    acc.set(name, {
+      totalBytes: 0,
+      duplicateBytes: 0,
+      uniqueBytes: 0,
+      sharedWith: new Set<string>(),
+      buckets: new Map<number, number>(),
+    });
+  }
+
+  const crossBundleDuplicates: DuplicatedFile[] = [];
+  const seenShareGroups = new Map<string, string[]>();
+
+  for (const fileName of Object.keys(files)) {
+    const file = files[fileName];
+    if (!file.bundles) {
+      continue;
+    }
+    const activeEntries: Array<[string, number]> = [];
+    for (const bundleName of Object.keys(file.bundles)) {
+      const bytes = file.bundles[bundleName];
+      if (bytes > 0) {
+        activeEntries.push([bundleName, bytes]);
+      }
+    }
+    const bundleCount = activeEntries.length;
+    if (bundleCount === 0) {
+      continue;
+    }
+
+    for (const [bundleName, bytes] of activeEntries) {
+      const entry = acc.get(bundleName)!;
+      entry.totalBytes += bytes;
+      if (bundleCount > 1) {
+        entry.duplicateBytes += bytes;
+      } else {
+        entry.uniqueBytes += bytes;
+      }
+      entry.buckets.set(bundleCount, (entry.buckets.get(bundleCount) ?? 0) + bytes);
+    }
+
+    if (bundleCount > 1) {
+      const groupNames = activeEntries.map(([name]) => name).sort();
+      const groupKey = JSON.stringify(groupNames);
+      if (!seenShareGroups.has(groupKey)) {
+        seenShareGroups.set(groupKey, groupNames);
+      }
+
+      const sortedBundles = activeEntries
+        .map(([name, bytes]) => ({ name, bytes }))
+        .sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name));
+      const totalBytes = sortedBundles.reduce((sum, b) => sum + b.bytes, 0);
+      const wastedBytes = totalBytes - sortedBundles[0].bytes;
+      crossBundleDuplicates.push({
+        fileName,
+        bundles: sortedBundles,
+        totalBytes,
+        wastedBytes,
+      });
+    }
+  }
+
+  for (const groupNames of seenShareGroups.values()) {
+    for (const bundleName of groupNames) {
+      const shared = acc.get(bundleName)!.sharedWith;
+      if (shared.size === bundleNames.size - 1) {
+        continue;
+      }
+      for (const otherName of groupNames) {
+        if (otherName !== bundleName) {
+          shared.add(otherName);
+        }
+      }
+    }
+  }
+
+  const bundles: BundleSummary[] = Array.from(acc.entries())
+    .map(([name, entry]) => ({
+      name,
+      totalBytes: entry.totalBytes,
+      duplicateBytes: entry.duplicateBytes,
+      uniqueBytes: entry.uniqueBytes,
+      sharedWith: Array.from(entry.sharedWith).sort(),
+      overlapBuckets: Array.from(entry.buckets.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([bundleCount, bytes]) => ({ bundleCount, bytes })),
+    }))
+    .sort((a, b) => b.totalBytes - a.totalBytes || a.name.localeCompare(b.name));
+
+  crossBundleDuplicates.sort(
+    (a, b) =>
+      b.wastedBytes - a.wastedBytes ||
+      b.totalBytes - a.totalBytes ||
+      a.fileName.localeCompare(b.fileName)
+  );
+
+  return {
+    bundles,
+    crossBundleDuplicates,
+  };
+}
+
 export function transform(
   graphEdges: GraphEdges,
   processedSourceMap: ProcessedBundle,
   sourceMapFiles: string[]
 ): ProcessedImportState {
+  const { bundles, crossBundleDuplicates } = computeBundleAnalysis(
+    processedSourceMap.files,
+    processedSourceMap.bundleNames
+  );
+  const sourceCoverage = extractSourceCoverage(processedSourceMap.files);
+
+  const rollups = {
+    ...getRollups(processedSourceMap.files),
+    ...(bundles ? { bundles } : {}),
+  };
+
   return {
-    rollups: getRollups(processedSourceMap.files),
+    rollups,
     trimmedNetwork: getTrimmedNetwork(graphEdges, processedSourceMap),
     duplicateNodeModules: findDuplicateModules(sourceMapFiles),
     hierarchy: nodesToTreeMap(processedSourceMap),
+    ...(crossBundleDuplicates ? { crossBundleDuplicates } : {}),
+    ...(sourceCoverage ? { sourceCoverage } : {}),
   };
 }

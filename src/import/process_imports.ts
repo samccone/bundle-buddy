@@ -2,7 +2,7 @@ import {
   calculateSourcemapFileContents,
   mergeProcessedBundles,
 } from "./process_sourcemaps";
-import { GraphEdges, ProcessedBundle, ImportProcess } from "../types";
+import { GraphEdges, ProcessedBundle, SingleBundle, ImportProcess } from "../types";
 import { ReportErrorUri } from "../report_error";
 
 const WEBPACK_MAGIC_FILES = [
@@ -11,16 +11,20 @@ const WEBPACK_MAGIC_FILES = [
 ];
 
 export function removeWebpackMagicFiles(v: ProcessedBundle): ProcessedBundle {
-  const ret: ProcessedBundle = {
-    totalBytes: v.totalBytes,
-    files: {},
-  };
+  const files: ProcessedBundle["files"] = Object.create(null);
+  let totalBytes = v.totalBytes;
   for (const k of Object.keys(v.files)) {
     if (!WEBPACK_MAGIC_FILES.some((suffix) => k.endsWith(suffix))) {
-      ret.files[k] = v.files[k];
+      files[k] = v.files[k];
+    } else {
+      totalBytes = Math.max(0, totalBytes - v.files[k].totalBytes);
     }
   }
-  return ret;
+  return {
+    totalBytes,
+    files: { ...files },
+    ...(v.bundleNames ? { bundleNames: [...v.bundleNames] } : {}),
+  };
 }
 
 // TODO(samccone) we will want to handle more error types.
@@ -45,12 +49,12 @@ export async function processImports(opts: {
   };
 
   const processed: {
-    [bundleName: string]: ProcessedBundle;
-  } = {};
+    [bundleName: string]: SingleBundle;
+  } = Object.create(null);
 
   for (const bundleName of Object.keys(opts.sourceMapContents)) {
     if (ret.sourceMapProcessError != null) {
-      continue;
+      break;
     }
 
     try {
@@ -64,7 +68,9 @@ export async function processImports(opts: {
     }
   }
 
-  ret.processedSourcemap = mergeProcessedBundles(processed);
+  if (ret.sourceMapProcessError == null) {
+    ret.processedSourcemap = mergeProcessedBundles(processed);
+  }
 
   try {
     if (typeof opts.graphEdges === "string") {

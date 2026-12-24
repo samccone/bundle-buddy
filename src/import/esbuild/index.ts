@@ -1,8 +1,8 @@
 import {
   EsBuildMetadata,
   GraphEdges,
-  ProcessedBundle,
-  BundledFiles,
+  SingleBundle,
+  SingleBundleFile,
 } from "../../types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -86,11 +86,11 @@ export function toEdges(metadata: EsBuildMetadata): GraphEdges {
  */
 export function toProcessedBundles(
   metadata: EsBuildMetadata
-): { [bundleName: string]: ProcessedBundle } {
-  const ret: { [bundleName: string]: ProcessedBundle } = {};
+): { [bundleName: string]: SingleBundle } {
+  const ret: { [bundleName: string]: SingleBundle } = Object.create(null);
 
   for (const [bundleName, stats] of Object.entries(metadata.outputs)) {
-    const files: BundledFiles = {};
+    const files: { [fileName: string]: SingleBundleFile } = Object.create(null);
 
     for (const [fileName, fileStats] of Object.entries(stats.inputs)) {
       files[fileName] = {
@@ -100,9 +100,9 @@ export function toProcessedBundles(
 
     ret[bundleName] = {
       totalBytes: stats.bytes,
-      files,
+      files: { ...files },
     };
   }
 
-  return ret;
+  return { ...ret };
 }

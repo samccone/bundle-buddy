@@ -1,6 +1,6 @@
 import { act } from "react";
 import { renderIntoBody } from "../test-dom";
-import Bundle from "./Bundle";
+import Bundle, { serializeForShare } from "./Bundle";
 import { ProcessedImportState } from "../types";
 
 const STATE: ProcessedImportState = {
@@ -85,4 +85,30 @@ it("renders with empty nodes and does not mutate network.nodes order", () => {
     />
   );
   expect(nodes.map((n) => n.id)).toEqual(["small.js", "big.js"]);
+});
+
+it("strips sourceCoverage when serializing for share while preserving crossBundleDuplicates", () => {
+  const shared = serializeForShare({
+    ...STATE,
+    crossBundleDuplicates: [
+      {
+        fileName: "src/a.js",
+        bundles: [
+          { name: "main.js", bytes: 100 },
+          { name: "chunk.js", bytes: 100 },
+        ],
+        totalBytes: 200,
+        wastedBytes: 100,
+      },
+    ],
+    sourceCoverage: {
+      "src/a.js": {
+        content: "secret proprietary code",
+        bundleLines: { "main.js": [1] },
+      },
+    },
+  });
+
+  expect("sourceCoverage" in shared).toBe(false);
+  expect(shared.crossBundleDuplicates).toHaveLength(1);
 });

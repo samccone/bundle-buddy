@@ -9,6 +9,7 @@ import {
 } from "../types";
 import { findTrims } from "./trim";
 import { navigateToBundle, navigateToResolve } from "../routes";
+import { transformBundleFileNames } from "../import/process_sourcemaps";
 
 type TransformSide = "sourceMap" | "graph";
 
@@ -74,12 +75,9 @@ function transformSourceMapNames(
   sourcemapTransform: (v: string) => string,
   trims: string[]
 ): ProcessedBundle {
-  const ret: ProcessedBundle = { files: {}, totalBytes: sourcemap.totalBytes };
-  for (const fileName of Object.keys(sourcemap.files)) {
-    ret.files[sourcemapTransform(trimClean(trims, fileName))] =
-      sourcemap.files[fileName];
-  }
-  return ret;
+  return transformBundleFileNames(sourcemap, (fileName) =>
+    sourcemapTransform(trimClean(trims, fileName))
+  );
 }
 
 function getGraphFiles(graphEdges: GraphEdges) {

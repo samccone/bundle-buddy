@@ -1,4 +1,6 @@
 import { parseEsBuildMetadata, toEdges, toProcessedBundles } from ".";
+import { mergeProcessedBundles } from "../process_sourcemaps";
+import { transform } from "../../resolve/process";
 
 it("handles the empty case for toEdges", () => {
   expect(
@@ -149,4 +151,55 @@ it.each([
   { inputs: {}, outputs: { "out.js": { bytes: 1, inputs: { "a.js": {} } } } },
 ])("rejects invalid esbuild metafile shape %p", (raw) => {
   expect(() => parseEsBuildMetadata(raw)).toThrow(/esbuild metafile/i);
+});
+
+it("preserves per-bundle attribution and cross-bundle duplicates from multi-output esbuild metafile", () => {
+  const metafile = parseEsBuildMetadata({
+    inputs: {
+      "src/entry-a.js": { bytes: 50, imports: [{ path: "src/shared.js" }] },
+      "src/entry-b.js": { bytes: 60, imports: [{ path: "src/shared.js" }] },
+      "src/shared.js": { bytes: 200, imports: [] },
+    },
+    outputs: {
+      "dist/a.js": {
+        bytes: 260,
+        inputs: {
+          "src/entry-a.js": { bytesInOutput: 50 },
+          "src/shared.js": { bytesInOutput: 200 },
+        },
+      },
+      "dist/b.js": {
+        bytes: 270,
+        inputs: {
+          "src/entry-b.js": { bytesInOutput: 60 },
+          "src/shared.js": { bytesInOutput: 190 },
+        },
+      },
+    },
+  });
+
+  const merged = mergeProcessedBundles(toProcessedBundles(metafile));
+  const result = transform(
+    toEdges(metafile),
+    merged,
+    Object.keys(merged.files)
+  );
+
+  expect(
+    result.rollups.bundles?.map((b) => [b.name, b.totalBytes, b.duplicateBytes])
+  ).toEqual([
+    ["dist/a.js", 250, 200],
+    ["dist/b.js", 250, 190],
+  ]);
+  expect(result.crossBundleDuplicates).toEqual([
+    {
+      fileName: "src/shared.js",
+      bundles: [
+        { name: "dist/a.js", bytes: 200 },
+        { name: "dist/b.js", bytes: 190 },
+      ],
+      totalBytes: 390,
+      wastedBytes: 190,
+    },
+  ]);
 });
