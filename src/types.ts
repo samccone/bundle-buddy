@@ -106,6 +106,7 @@ export interface ImportState {
   graphFile?: File;
   importError?: string | null;
   importErrorUri?: string | null;
+  loadingSample?: boolean;
 }
 
 export interface BundledFile {

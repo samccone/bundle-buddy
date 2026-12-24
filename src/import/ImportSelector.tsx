@@ -1,8 +1,9 @@
 import React, { Component } from "react";
 import { decompressJson } from "./compression";
 import { NavLink as Link } from "../routes/router";
-import { ProcessedImportState } from "../types";
+import { ImportTypes, ProcessedImportState } from "../types";
 import { navigateToBundle } from "../routes";
+import { BUNDLER_SAMPLES, BundlerSample, loadBundlerSample } from "./samples";
 // noopener noreferrer
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -21,13 +22,56 @@ function isProcessedImportState(
   );
 }
 
-class ImportSelector extends Component<{}, { importError?: string }> {
+class ImportSelector extends Component<
+  {},
+  { importError?: string; loadingSample?: ImportTypes }
+> {
   existingImportInput: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
-  state: { importError?: string } = {};
+  state: { importError?: string; loadingSample?: ImportTypes } = {};
+  private mounted = false;
+  private loadSeq = 0;
 
   constructor(props: {}) {
     super(props);
     this.existingImportInput = React.createRef();
+  }
+
+  componentDidMount() {
+    this.mounted = true;
+  }
+
+  componentWillUnmount() {
+    this.mounted = false;
+  }
+
+  async onLoadSample(sample: BundlerSample) {
+    const seq = ++this.loadSeq;
+    const startPath = window.location.pathname;
+    this.setState({ importError: undefined, loadingSample: sample.id });
+    try {
+      const processed = await loadBundlerSample(sample);
+      if (!this.mounted || this.loadSeq !== seq) {
+        return;
+      }
+      if (window.location.pathname !== startPath) {
+        this.setState({ loadingSample: undefined });
+        return;
+      }
+      navigateToBundle(processed);
+    } catch (e) {
+      if (!this.mounted || this.loadSeq !== seq) {
+        return;
+      }
+      this.setState({
+        loadingSample: undefined,
+        importError:
+          window.location.pathname === startPath
+            ? `Failed to load ${sample.label} sample: ${
+                e instanceof Error ? e.message : String(e)
+              }`
+            : undefined,
+      });
+    }
   }
 
   async onExistingImportInput() {
@@ -36,14 +80,26 @@ class ImportSelector extends Component<{}, { importError?: string }> {
       return;
     }
 
-    this.setState({ importError: undefined });
+    const seq = ++this.loadSeq;
+    const startPath = window.location.pathname;
+    this.setState({ importError: undefined, loadingSample: undefined });
     try {
       const previousState = await decompressJson(file);
       if (!isProcessedImportState(previousState)) {
         throw new Error("invalid project export");
       }
+      if (
+        !this.mounted ||
+        this.loadSeq !== seq ||
+        window.location.pathname !== startPath
+      ) {
+        return;
+      }
       navigateToBundle(previousState);
     } catch (e) {
+      if (!this.mounted || this.loadSeq !== seq) {
+        return;
+      }
       this.setState({
         importError: `Failed to import ${file.name}: ${
           e instanceof Error ? e.message : String(e)
@@ -168,9 +224,26 @@ class ImportSelector extends Component<{}, { importError?: string }> {
               type="file"
               ref={this.existingImportInput}
               accept=".json"
+              disabled={this.state.loadingSample != null}
               onInput={() => void this.onExistingImportInput()}
             />
           </button>
+        </div>
+        <div className="sample-bar">
+          <span>Or try a sample:</span>
+          {BUNDLER_SAMPLES.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              className="sample-button"
+              disabled={this.state.loadingSample != null}
+              onClick={() => void this.onLoadSample(sample)}
+            >
+              {this.state.loadingSample === sample.id
+                ? `Loading ${sample.label}...`
+                : sample.label}
+            </button>
+          ))}
         </div>
         {this.state.importError != null ? (
           <div
