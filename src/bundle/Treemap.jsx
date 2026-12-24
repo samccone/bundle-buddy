@@ -47,9 +47,10 @@ function getHandleClick(changeSelected, setZoom) {
     if (node.children) {
       if (node.depth === 0) {
         setZoom(undefined);
+        return;
       }
       zoomed === node.data.name
-        ? setZoom(node.parent.data.name)
+        ? setZoom(node.parent ? node.parent.data.name : undefined)
         : setZoom(node.data.name);
     } else if (node) {
       changeSelected(node.data.name);
@@ -142,6 +143,11 @@ export default function Treemap(props) {
     [name, bgColorsMap, zoomed, handleClick]
   );
 
+  const zoomedNode =
+    zoomed === undefined
+      ? undefined
+      : tree.descendants().find((node) => node.data.name === zoomed);
+
   return (
     <div>
       <div>
@@ -150,11 +156,9 @@ export default function Treemap(props) {
           style={{ margin: "12px 8px" }}
         >
           <div className="right-spacing">
-            {zoomed === undefined
+            {zoomedNode === undefined
               ? "Fully zoomed out, click to zoom directories (bolded) "
-              : tree
-                  .descendants()
-                  .find((node) => node.data.name === zoomed)
+              : zoomedNode
                   .ancestors()
                   .reverse()
                   .map((node, i) => (

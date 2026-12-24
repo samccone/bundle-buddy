@@ -1,6 +1,11 @@
 import { act } from "react";
 import { renderIntoBody } from "../test-dom";
-import { getResolveState, navigateToResolve } from "./index";
+import {
+  getProcessedState,
+  getResolveState,
+  navigateToBundle,
+  navigateToResolve,
+} from "./index";
 import { Link, NavLink, matchesPrefix, useLocation } from "./router";
 
 function Harness() {
@@ -80,9 +85,35 @@ it("navigates on plain clicks, ignores modified clicks, tracks active links, and
   expect(getResolveState(window.history.state)).toBeUndefined();
 });
 
-it.each([null, undefined, "str", 123, {}, { route: "bundle" }])(
+it.each([null, undefined, "str", 123, {}, { route: "bundle" }, { route: "resolve" }])(
   "getResolveState rejects non-resolve history state %p",
   (state) => {
     expect(getResolveState(state)).toBeUndefined();
   }
 );
+
+it("keeps separate bundle and resolve state per history entry and reuses id on replace", () => {
+  const empty = {
+    trimmedNetwork: { nodes: [], edges: [] },
+    hierarchy: [],
+    rollups: { value: 1, fileTypes: [], directories: [] },
+    duplicateNodeModules: [],
+  };
+  const bundleA = { ...empty, rollups: { ...empty.rollups, value: 100 } };
+  const bundleB = { ...empty, rollups: { ...empty.rollups, value: 200 } };
+
+  act(() => navigateToBundle(bundleA));
+  const stateA = window.history.state;
+  act(() => navigateToBundle(bundleB));
+  const stateB = window.history.state;
+  expect(getProcessedState(stateA)).toBe(bundleA);
+  expect(getProcessedState(stateB)).toBe(bundleB);
+
+  const res1 = { graphEdges: [], processedSourceMap: { files: {}, totalBytes: 1 } };
+  const res2 = { graphEdges: [], processedSourceMap: { files: {}, totalBytes: 2 } };
+  act(() => navigateToResolve("/webpack/resolve", res1));
+  const rState1 = window.history.state;
+  act(() => navigateToResolve("/webpack/resolve", res2, { replace: true }));
+  expect(window.history.state).toEqual(rState1);
+  expect(getResolveState(window.history.state)).toBe(res2);
+});
