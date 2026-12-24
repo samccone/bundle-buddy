@@ -14,8 +14,6 @@ export const colors = [
   "#77386e",
 ];
 
-export const neutral = "#DEDDD8";
-
 export const primary = "black";
 export const mainFileColor = "#BEC7C7";
 export const secondaryFileColor = "#E0E9E9";

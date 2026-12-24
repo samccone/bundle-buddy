@@ -20,7 +20,6 @@ export async function processImports(opts: {
   graphPreProcessFn?: (contents: any) => GraphEdges;
 }): Promise<ImportProcess> {
   const ret: ImportProcess = {
-    bundleSizes: {},
     processedSourcemap: {
       files: {},
       totalBytes: 0,
@@ -45,12 +44,6 @@ export async function processImports(opts: {
         humanizeSourceMapImportError(e instanceof Error ? e : new Error(String(e)))
       );
     }
-  }
-
-  for (const bundle of Object.keys(processed)) {
-    ret.bundleSizes[bundle] = {
-      totalBytes: processed[bundle].totalBytes,
-    };
   }
 
   ret.processedSourcemap = mergeProcessedBundles(processed);

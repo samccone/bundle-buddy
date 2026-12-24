@@ -158,7 +158,7 @@ class Import extends Component<ImportProps, ImportState> {
       } catch (e) {
         const error = e instanceof Error ? e : new Error(String(e));
         const { importError, importErrorUri } = buildImportErrorReport(
-          { bundleSizes: {}, graphProcessError: error },
+          { graphProcessError: error },
           { graphFile: this.state.graphFile, sourceMapFiles: [] }
         );
         this.setState({ importError, importErrorUri });
