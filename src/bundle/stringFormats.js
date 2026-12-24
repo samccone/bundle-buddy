@@ -14,12 +14,13 @@ export function getFileSize(size) {
   return `${value} ${type}`;
 }
 
-export const getPercent = (size, total) => {
-  if (size === 1) return "100%";
-  let rounded = size <= 1 ? size * 100 : (size / total) * 100;
+function formatPercent(size, total, minLabel) {
+  const ratio = total == null ? size : total === 0 ? 0 : size / total;
+  let rounded = ratio * 100;
 
-  if (rounded < 0.1) rounded = "<.1";
-  else if (rounded >= 99.5) rounded = rounded.toFixed(1);
+  if (rounded === 0) return "0%";
+  if (rounded < 0.1) rounded = minLabel;
+  else if (rounded >= 99.5 && rounded < 100) rounded = rounded.toFixed(1);
   else if (rounded < 1) rounded = rounded.toFixed(1);
   else rounded = rounded.toFixed(0);
 
@@ -29,22 +30,8 @@ export const getPercent = (size, total) => {
   if (rounded.slice(0, 2) === "0.") rounded = rounded.slice(1);
 
   return rounded;
-};
+}
 
-export const getCSSPercent = (size, total) => {
-  if (size === 1) return "100%";
+export const getPercent = (size, total) => formatPercent(size, total, "<.1");
 
-  let rounded = size <= 1 ? size * 100 : (size / total) * 100;
-
-  if (rounded < 0.1) rounded = ".1";
-  else if (rounded >= 99.5) rounded = rounded.toFixed(1);
-  else if (rounded < 1) rounded = rounded.toFixed(1);
-  else rounded = rounded.toFixed(0);
-
-  rounded = rounded + "%";
-
-  if (rounded === "1.0%") rounded = "1%";
-  if (rounded.slice(0, 2) === "0.") rounded = rounded.slice(1);
-
-  return rounded;
-};
+export const getCSSPercent = (size, total) => formatPercent(size, total, ".1");
