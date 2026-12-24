@@ -9,9 +9,11 @@ import "./home.css";
 const GRAPH_FILE_NAMES: Record<ImportTypes, string> = {
   [ImportTypes.WEBPACK]: "stats.json",
   [ImportTypes.RSPACK]: "stats.json",
+  [ImportTypes.VITE]: "graph.json",
   [ImportTypes.ROLLUP]: "graph.json",
   [ImportTypes.PARCEL]: "bundle-buddy.json",
   [ImportTypes.ESBUILD]: "esbuild.json",
+  [ImportTypes.SOURCEMAPS]: "",
 };
 
 function isImportType(value: string): value is ImportTypes {

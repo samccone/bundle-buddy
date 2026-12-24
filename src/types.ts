@@ -23,11 +23,13 @@ export interface Imported {
 export type GraphEdges = Edge[];
 
 export enum ImportTypes {
-  ROLLUP = "rollup",
-  PARCEL = "parcel",
   WEBPACK = "webpack",
   RSPACK = "rspack",
+  VITE = "vite",
+  ROLLUP = "rollup",
+  PARCEL = "parcel",
   ESBUILD = "esbuild",
+  SOURCEMAPS = "sourcemaps",
 }
 
 export interface TransformRule {

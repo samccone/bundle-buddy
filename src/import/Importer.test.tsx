@@ -3,6 +3,7 @@ import { renderIntoBody } from "../test-dom";
 import Importer from "./Importer";
 import ImportSelector from "./ImportSelector";
 import { buildImportErrorReport } from "./process_imports";
+import { getProcessedState } from "../routes";
 import { ImportTypes } from "../types";
 
 function selectFiles(input: HTMLInputElement, files: File[]) {
@@ -99,4 +100,168 @@ it("surfaces malformed esbuild metafile and corrupt project exports inline", asy
     expect(selector.querySelector(".error")?.textContent).toContain("broken.json");
   });
   expect(window.location.pathname).toBe("/");
+});
+
+it("imports sourcemaps-only directly into /bundle with per-bundle overlap and sourceCoverage", async () => {
+  window.history.replaceState(null, "", "/sourcemaps");
+  const importer = renderIntoBody(
+    <Importer graphFileName="" importType={ImportTypes.SOURCEMAPS} />
+  );
+  expect(importer.querySelector("#stats")).toBeNull();
+  const sourcemapInput = importer.querySelector<HTMLInputElement>("#sourcemap");
+  if (!sourcemapInput) throw new Error("expected sourcemap input");
+
+  selectFiles(sourcemapInput, [
+    new File(
+      [
+        JSON.stringify({
+          version: 3,
+          sources: ["app/src/shared.js", "app/src/a.js"],
+          sourcesContent: ["export const x = 1;", "console.log(1);"],
+          names: [],
+          mappings: "AAAA,KCAA",
+        }),
+      ],
+      "chunk-a.js.map"
+    ),
+    new File(
+      [
+        JSON.stringify({
+          version: 3,
+          sources: ["app/src/shared.js", "app/src/b.js"],
+          sourcesContent: ["export const x = 1;", "console.log(2);"],
+          names: [],
+          mappings: "AAAA,GCAA",
+        }),
+      ],
+      "chunk-b.js.map"
+    ),
+  ]);
+
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(window.location.pathname).toBe("/bundle");
+  });
+
+  const state = getProcessedState(window.history.state);
+  expect(state?.rollups.bundles?.map((b) => b.name).sort()).toEqual([
+    "chunk-a.js.map",
+    "chunk-b.js.map",
+  ]);
+  expect(state?.crossBundleDuplicates?.length).toBe(1);
+  expect(state?.crossBundleDuplicates?.[0].fileName).toBe("shared.js");
+  expect(state?.sourceCoverage?.["shared.js"]?.content).toBe(
+    "export const x = 1;"
+  );
+});
+
+it("preserves single-file and shared-prefix filenames and surfaces errors in sourcemaps-only mode", async () => {
+  window.history.replaceState(null, "", "/sourcemaps");
+  const importer = renderIntoBody(
+    <Importer graphFileName="" importType={ImportTypes.SOURCEMAPS} />
+  );
+  const sourcemapInput = importer.querySelector<HTMLInputElement>("#sourcemap");
+  if (!sourcemapInput) throw new Error("expected sourcemap input");
+
+  // Single-source map must NOT erase its filename to ""
+  selectFiles(sourcemapInput, [
+    new File(
+      [
+        JSON.stringify({
+          version: 3,
+          sources: ["src/index.js"],
+          names: [],
+          mappings: "AAAA",
+        }),
+      ],
+      "single.js.map"
+    ),
+  ]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(window.location.pathname).toBe("/bundle");
+  });
+  const singleState = getProcessedState(window.history.state);
+  expect(singleState?.trimmedNetwork.nodes.map((n) => n.id)).toEqual([
+    "src/index.js",
+  ]);
+  expect(singleState?.hierarchy.length).toBeGreaterThan(1);
+
+  // Shared filename prefix (entry-a.js / entry-b.js) must only strip directory prefix
+  window.history.replaceState(null, "", "/sourcemaps");
+  selectFiles(sourcemapInput, [
+    new File(
+      [
+        JSON.stringify({
+          version: 3,
+          sources: ["src/entry-a.js", "src/entry-b.js"],
+          names: [],
+          mappings: "AAAA,KCAA",
+        }),
+      ],
+      "entries.js.map"
+    ),
+  ]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(window.location.pathname).toBe("/bundle");
+  });
+  const prefixState = getProcessedState(window.history.state);
+  expect(prefixState?.trimmedNetwork.nodes.map((n) => n.id).sort()).toEqual([
+    "entry-a.js",
+    "entry-b.js",
+  ]);
+
+  // Corrupt sourcemap stays on /sourcemaps and renders inline error
+  window.history.replaceState(null, "", "/sourcemaps");
+  selectFiles(sourcemapInput, [new File(["{corrupt"], "bad.js.map")]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(importer.querySelector(".error")?.textContent).toContain("bad.js.map");
+  });
+  expect(window.location.pathname).toBe("/sourcemaps");
+});
+
+it("validates Vite graph.json shape and navigates to /vite/resolve on valid inputs", async () => {
+  window.history.replaceState(null, "", "/vite");
+  const importer = renderIntoBody(
+    <Importer graphFileName="graph.json" importType={ImportTypes.VITE} />
+  );
+  const sourcemapInput = importer.querySelector<HTMLInputElement>("#sourcemap");
+  const statsInput = importer.querySelector<HTMLInputElement>("#stats");
+  if (!sourcemapInput || !statsInput) throw new Error("expected file inputs");
+
+  selectFiles(sourcemapInput, [
+    new File(
+      [
+        JSON.stringify({
+          version: 3,
+          sources: ["src/a.js", "src/b.js"],
+          names: [],
+          mappings: "AAAA,KCAA",
+        }),
+      ],
+      "main.js.map"
+    ),
+  ]);
+
+  // Non-array JSON must fail validation instead of silently succeeding
+  selectFiles(statsInput, [new File([JSON.stringify("hello")], "graph.json")]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(importer.querySelector(".error")?.textContent).toContain("graph JSON");
+  });
+  expect(window.location.pathname).toBe("/vite");
+
+  // Valid graph.json navigates to /vite/resolve
+  selectFiles(statsInput, [
+    new File(
+      [JSON.stringify([{ source: "src/a.js", target: "src/b.js" }])],
+      "graph.json"
+    ),
+  ]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(window.location.pathname).toBe("/vite/resolve");
+  });
 });

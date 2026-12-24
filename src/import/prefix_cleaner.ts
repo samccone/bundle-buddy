@@ -65,3 +65,43 @@ export function findFirstIndex(strings: Array<string | null>) {
 
   return validIndex;
 }
+
+/**
+ * Find the longest shared directory prefix (ending in `/`) across paths without
+ * slicing mid-filename, stripping `node_modules/`, or reducing any path to `""`.
+ */
+export function findCommonDirectoryPrefix(paths: string[]): string {
+  if (paths.length <= 1) {
+    return "";
+  }
+
+  let prefix = paths[0];
+  for (let i = 1; i < paths.length; i++) {
+    const candidate = paths[i];
+    let j = 0;
+    const maxLen = Math.min(prefix.length, candidate.length);
+    while (j < maxLen && prefix[j] === candidate[j]) {
+      j++;
+    }
+    prefix = prefix.slice(0, j);
+    if (prefix.length === 0) {
+      return "";
+    }
+  }
+
+  const nmIndex = prefix.indexOf("node_modules");
+  if (nmIndex !== -1) {
+    prefix = prefix.slice(0, nmIndex);
+  }
+
+  const lastSlash = prefix.lastIndexOf("/");
+  if (lastSlash === -1) {
+    return "";
+  }
+  prefix = prefix.slice(0, lastSlash + 1);
+
+  if (paths.some((p) => p.length <= prefix.length)) {
+    return "";
+  }
+  return prefix;
+}
