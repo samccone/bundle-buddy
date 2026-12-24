@@ -36,7 +36,7 @@ function mapLocation(
     minR = OFFSET;
 
   let total = 0;
-  const requires = files
+  const requires = [...files]
     .sort((a, b) => b.totalBytes - a.totalBytes)
     .map((d, i) => {
       const spacing = Math.max(radiusScale(d.totalBytes) * 2, 0);
@@ -106,7 +106,7 @@ function getPlaceCircles(
 
   return {
     placeCircles: (inOrOut: InOut, files: NodeWithPosition[]) => {
-      return files
+      return [...files]
         .sort((a, b) => a.r - b.r)
         .map((d) => {
           return (

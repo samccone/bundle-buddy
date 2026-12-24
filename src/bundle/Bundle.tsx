@@ -86,6 +86,7 @@ export default function Bundle(props: ProcessedImportState) {
     hierarchy,
     duplicateNodeModules,
     crossBundleDuplicates,
+    sourceCoverage,
   } = props;
   const selected = new URLSearchParams(useLocation().search).get("selected");
 
@@ -147,6 +148,8 @@ export default function Bundle(props: ProcessedImportState) {
           svgDirectoryColors={svgDirectoryColors}
           directories={directories}
           selected={selected}
+          bundles={rollups.bundles}
+          sourceCoverage={sourceCoverage}
         />
       </div>
     </div>

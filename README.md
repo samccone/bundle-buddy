@@ -2,9 +2,15 @@
 
 [![CI](https://github.com/samccone/bundle-buddy/actions/workflows/ci.yml/badge.svg?branch=bundle-explorer)](https://github.com/samccone/bundle-buddy/actions/workflows/ci.yml)
 
-see what code is in your web bundle, and how it got there. 100% client-side, live at https://bundle-buddy.com.
+see what code is in your web bundle, how it got there, and what is duplicated across chunks. 100% client-side, live at https://bundle-buddy.com.
 
-works with webpack, rspack, rollup, parcel, and esbuild (drop in your stats/graph json and sourcemaps, or import a saved analysis).
+works with **webpack**, **rspack**, **vite / rolldown**, **rollup**, **parcel**, **esbuild**, or **sourcemaps only** (drop `.map` files from any bundler, or import a saved analysis).
+
+### features
+
+- **Overview**: total size, **By Bundle** stacked overlap breakdown, **By File Type**, and **By Directory**.
+- **Health Checks**: duplicate `node_modules` detection and **Cross-Bundle Overlap** with an interactive bipartite bundle-overlap network and wasted-bytes table.
+- **Analyze**: zoomable treemap, searchable & chunk-filterable module table, **Dependency Ripple** chart, **"Why Is This Here?"** shortest import chains, and a line-by-line **Source Coverage** viewer.
 
 ### local dev
 
@@ -13,7 +19,7 @@ pnpm install
 pnpm dev
 ```
 
-open `/dev` while running locally to preview views with fixture data. `pnpm run preflight` runs typecheck, vitest, and build.
+open `/dev` while running locally to preview views with fixture data. `pnpm run preflight` runs typecheck, vitest (including real esbuild, Rollup, Vite/Rolldown, and Rspack integration tests), and build.
 
 deploys automatically to github pages on push to `bundle-explorer`.
 
