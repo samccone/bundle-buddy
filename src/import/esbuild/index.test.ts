@@ -1,4 +1,4 @@
-import { toEdges, toProcessedBundles } from ".";
+import { parseEsBuildMetadata, toEdges, toProcessedBundles } from ".";
 
 it("handles the empty case for toEdges", () => {
   expect(
@@ -107,4 +107,46 @@ it("converts into a processed bundle format", () => {
       totalBytes: 0,
     },
   });
+});
+
+it("parses direct CLI metafile and wrapped programmatic BuildResult.metafile", () => {
+  const metafile = {
+    inputs: {
+      "src/index.ts": {
+        bytes: 42,
+        imports: [{ path: "src/dep.ts" }],
+      },
+    },
+    outputs: {
+      "dist/index.js": {
+        bytes: 100,
+        inputs: {
+          "src/index.ts": { bytesInOutput: 42 },
+        },
+      },
+    },
+  };
+
+  expect(parseEsBuildMetadata(metafile)).toEqual(metafile);
+  expect(
+    parseEsBuildMetadata({
+      errors: [],
+      warnings: [],
+      metafile,
+    })
+  ).toEqual(metafile);
+});
+
+it.each([
+  null,
+  "str",
+  {},
+  { inputs: {} },
+  { outputs: {} },
+  { errors: [], warnings: [] },
+  { metafile: null },
+  { inputs: { "a.js": { bytes: 1, imports: "not-an-array" } }, outputs: {} },
+  { inputs: {}, outputs: { "out.js": { bytes: 1, inputs: { "a.js": {} } } } },
+])("rejects invalid esbuild metafile shape %p", (raw) => {
+  expect(() => parseEsBuildMetadata(raw)).toThrow(/esbuild metafile/i);
 });

@@ -77,6 +77,18 @@ it("surfaces malformed esbuild metafile and corrupt project exports inline", asy
   });
   expect(window.location.pathname).toBe("/esbuild");
 
+  selectFiles(statsInput, [
+    new File([JSON.stringify({ errors: [], warnings: [] })], "result.json"),
+  ]);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(importer.textContent).toContain("result.json");
+    expect(importer.querySelector(".error")?.textContent).toContain(
+      "esbuild metafile"
+    );
+  });
+  expect(window.location.pathname).toBe("/esbuild");
+
   window.history.replaceState(null, "", "/");
   const selector = renderIntoBody(<ImportSelector />);
   const existing = selector.querySelector<HTMLInputElement>("input[accept='.json']");

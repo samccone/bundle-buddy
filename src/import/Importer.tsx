@@ -6,11 +6,10 @@ import {
   ImportResolveState,
   ImportState,
   ImportTypes,
-  EsBuildMetadata,
   ProcessedBundle,
 } from "../types";
 import { navigateToResolve } from "../routes";
-import { toEdges, toProcessedBundles } from "./esbuild";
+import { parseEsBuildMetadata, toEdges, toProcessedBundles } from "./esbuild";
 import { mergeProcessedBundles } from "./process_sourcemaps";
 import { cleanGraph } from "./graph_process";
 import { statsToGraph } from "./stats_to_graph";
@@ -142,9 +141,9 @@ class Import extends Component<ImportProps, ImportState> {
     console.log("IN PROCESS");
     if (importType === ImportTypes.ESBUILD && this.state.graphFile != null) {
       try {
-        const graphContents = JSON.parse(
-          await this.state.graphFile.text()
-        ) as EsBuildMetadata;
+        const graphContents = parseEsBuildMetadata(
+          JSON.parse(await this.state.graphFile.text())
+        );
 
         const state: ImportResolveState = {
           graphEdges: toEdges(graphContents),
