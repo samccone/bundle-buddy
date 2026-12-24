@@ -12,6 +12,10 @@ export function getOverlapColor(bundleCount: number): string {
   return OVERLAP_PALETTE[idx];
 }
 
+export function getOverlapTextColor(bundleCount: number): string {
+  return bundleCount >= 4 ? "#ffffff" : "#111111";
+}
+
 export const OVERLAP_LEGEND = [
   { count: 1, label: "Unique (1 bundle)", color: OVERLAP_PALETTE[0] },
   { count: 2, label: "2 bundles", color: OVERLAP_PALETTE[1] },
