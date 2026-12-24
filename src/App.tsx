@@ -2,7 +2,7 @@ import { Suspense, lazy } from "react";
 import Header from "./Header";
 import ErrorBoundry from "./ErrorBoundry";
 import { getProcessedState, getResolveState } from "./routes";
-import { matchesPrefix, useLocation } from "./routes/router";
+import { Link, matchesPrefix, useLocation } from "./routes/router";
 
 const Bundle = lazy(() => import("./bundle/Bundle"));
 const Home = lazy(() => import("./home/Home"));
@@ -15,7 +15,21 @@ function Routes() {
   if (matchesPrefix(location.pathname, "/bundle")) {
     const state = getProcessedState(location.state);
     if (state == null) {
-      throw new Error("invalid state");
+      return (
+        <div>
+          <Header />
+          <div className="padding">
+            <p>
+              No bundle is loaded in this tab. Bundle data isn&apos;t kept across
+              reloads.
+            </p>
+            <p>
+              <Link to="/">Return home</Link> to import a bundle or saved
+              analysis file.
+            </p>
+          </div>
+        </div>
+      );
     }
 
     return (
