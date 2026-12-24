@@ -175,8 +175,7 @@ class Import extends Component<ImportProps, ImportState> {
     let processed;
     if (
       importType === ImportTypes.WEBPACK ||
-      importType === ImportTypes.RSPACK ||
-      importType === ImportTypes.CRA
+      importType === ImportTypes.RSPACK
     ) {
       processed = await processImports({
         sourceMapContents,
@@ -372,43 +371,6 @@ JSON.stringify(stats.toJson({ modules: true, reasons: true })),
               aria-label="Copy stats.json programatic snippit to clipboard"
             />
           </code>
-        </div>
-      );
-    } else if (type === ImportTypes.CRA) {
-      instructions = (
-        <div className="col-container">
-          <div className="right-spacing">
-            <p>Using yarn, in your project directory run: </p>
-            <code>
-              <pre>
-                <span className="add-diff">
-                  GENERATE_SOURCEMAP=true yarn run build -- --stats
-                </span>
-                <br />
-              </pre>
-              <button
-                onClick={() => toClipboard("devtool: 'source-map'")}
-                className="copy-button"
-                aria-label="Copy sourcemap snippet to clipboard"
-              />
-            </code>
-          </div>
-          <div>
-            {" "}
-            <p>Or, using npm, in your project directory run: </p>
-            <code>
-              <pre>
-                <span className="add-diff">
-                  GENERATE_SOURCEMAP=true npm run build -- --stats
-                </span>
-              </pre>
-              <button
-                onClick={() => toClipboard("devtool: 'source-map'")}
-                className="copy-button"
-                aria-label="Copy sourcemap snippet to clipboard"
-              />
-            </code>
-          </div>
         </div>
       );
     } else if (type === ImportTypes.ROLLUP) {

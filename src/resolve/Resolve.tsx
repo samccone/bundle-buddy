@@ -1,85 +1,49 @@
-import React, { Component } from "react";
+import { useMemo, useState } from "react";
 import { transform } from "./process";
-import { ResolveProps, GraphEdges, ProcessedBundle } from "../types";
+import {
+  ResolveProps,
+  GraphEdges,
+  ProcessedBundle,
+  TransformRule,
+} from "../types";
 import { findTrims } from "./trim";
 import { navigateToBundle, navigateToResolve } from "../routes";
 
-// noopener noreferrer
-
-export interface ResolveState {
-  sourceMapFiles: string[];
-  transforms: {
-    sourceMapFileTransform: (v: string) => string;
-    graphFileTransform: (v: string) => string;
-  };
-  graphFiles: string[];
-  resolveError?: string;
-}
+type TransformSide = "sourceMap" | "graph";
 
 // Bundler runtime helpers emitted by webpack 5 / rspack appear in sourcemaps
 // without incoming edges in stats.json. Filter them only from the unresolved
 // display list so their bytes stay counted in the final bundle analysis.
 const BUNDLER_RUNTIME_RE = /(?:^|\/)webpack\/runtime\//;
 
-function isBundlerRuntimeFile(file: string): boolean {
-  return BUNDLER_RUNTIME_RE.test(file);
+function emptyRule(): TransformRule {
+  return { stripPrefix: "", pattern: "", replacement: "" };
 }
 
-function toFunctionRef(func: string) {
-  let ref: any;
-  try {
-    /* eslint-disable-next-line no-eval */
-    ref = eval(`(${func})`);
-  } catch (e) {
-    alert(`unable to compile transform due to ${e}`);
-  }
-
-  return ref;
-}
-
-function transformGraphNames(
-  nodes: GraphEdges,
-  graphTransform: (v: string) => string,
-  trims: string[]
-): GraphEdges {
-  return nodes.map((n) => {
-    n.source = graphTransform(trimClean(trims, n.source));
-    if (n.target != null) {
-      n.target = graphTransform(trimClean(trims, n.target));
+function compileRule(
+  rule: TransformRule
+): { fn: (v: string) => string; error?: string } {
+  let regex: RegExp | undefined;
+  if (rule.pattern !== "") {
+    try {
+      regex = new RegExp(rule.pattern);
+    } catch (e) {
+      return {
+        fn: (v) => v,
+        error: e instanceof Error ? e.message : String(e),
+      };
     }
-    return n;
-  });
-}
-
-function transformSourceMapNames(
-  sourcemap: ProcessedBundle,
-  sourcemapTransform: (v: string) => string,
-  trims: string[]
-): ProcessedBundle {
-  const ret: ProcessedBundle = {
-    files: {},
-    totalBytes: sourcemap.totalBytes,
+  }
+  const { stripPrefix, replacement } = rule;
+  return {
+    fn: (v) => {
+      const stripped =
+        stripPrefix !== "" && v.startsWith(stripPrefix)
+          ? v.slice(stripPrefix.length)
+          : v;
+      return regex ? stripped.replace(regex, replacement) : stripped;
+    },
   };
-
-  for (const fileName of Object.keys(sourcemap.files)) {
-    ret.files[sourcemapTransform(trimClean(trims, fileName))] =
-      sourcemap.files[fileName];
-  }
-
-  return ret;
-}
-
-function getGraphFiles(graphEdges: GraphEdges) {
-  const ret = new Set<string>();
-
-  for (const edge of graphEdges) {
-    ret.add(edge.source);
-    if (edge.target) {
-      ret.add(edge.target);
-    }
-  }
-
-  return Array.from(ret);
 }
 
 function trimClean(trims: string[], word: string) {
@@ -91,14 +55,47 @@ function trimClean(trims: string[], word: string) {
   return word;
 }
 
-function autoclean(opts: {
-  processedSourceMap: ProcessedBundle;
-  graphEdges: GraphEdges;
-}): { sourceMapFiles: string[]; graphFiles: string[]; trims: string[] } {
-  const sourceMapFiles = Object.keys(opts.processedSourceMap.files);
-  const graphFiles = getGraphFiles(opts.graphEdges);
-  const trims = Object.keys(findTrims(sourceMapFiles, graphFiles));
+function transformGraphNames(
+  nodes: GraphEdges,
+  graphTransform: (v: string) => string,
+  trims: string[]
+): GraphEdges {
+  return nodes.map((n) => ({
+    ...n,
+    source: graphTransform(trimClean(trims, n.source)),
+    target:
+      n.target != null ? graphTransform(trimClean(trims, n.target)) : n.target,
+  }));
+}
 
+function transformSourceMapNames(
+  sourcemap: ProcessedBundle,
+  sourcemapTransform: (v: string) => string,
+  trims: string[]
+): ProcessedBundle {
+  const ret: ProcessedBundle = { files: {}, totalBytes: sourcemap.totalBytes };
+  for (const fileName of Object.keys(sourcemap.files)) {
+    ret.files[sourcemapTransform(trimClean(trims, fileName))] =
+      sourcemap.files[fileName];
+  }
+  return ret;
+}
+
+function getGraphFiles(graphEdges: GraphEdges) {
+  const ret = new Set<string>();
+  for (const edge of graphEdges) {
+    ret.add(edge.source);
+    if (edge.target) {
+      ret.add(edge.target);
+    }
+  }
+  return Array.from(ret);
+}
+
+function autoclean(processedSourceMap: ProcessedBundle, graphEdges: GraphEdges) {
+  const sourceMapFiles = Object.keys(processedSourceMap.files);
+  const graphFiles = getGraphFiles(graphEdges);
+  const trims = Object.keys(findTrims(sourceMapFiles, graphFiles));
   return {
     sourceMapFiles: sourceMapFiles.map((v) => trimClean(trims, v)),
     graphFiles: graphFiles.map((v) => trimClean(trims, v)),
@@ -106,275 +103,222 @@ function autoclean(opts: {
   };
 }
 
-class Resolve extends Component<ResolveProps, ResolveState> {
-  sourceMapTransformRef?: React.RefObject<HTMLTextAreaElement | null>;
-  sourceGraphTransformRef?: React.RefObject<HTMLTextAreaElement | null>;
+function unmatchedFiles(
+  a: string[],
+  b: string[],
+  aTransform: (v: string) => string,
+  bTransform: (v: string) => string
+): string[] {
+  const setA = new Set(a.map(aTransform));
+  const setB = new Set(b.map(bTransform));
+  const ret: string[] = [];
+  for (const v of setA) {
+    if (!setB.has(v)) {
+      ret.push(v);
+    }
+  }
+  return ret.sort();
+}
 
-  state: ResolveState;
-  trims: string[];
+function ResolveColumn(props: {
+  title: string;
+  countLabel: string;
+  total: number;
+  unmatched: string[];
+  initialRule: TransformRule;
+  onApply: (rule: TransformRule) => string | undefined;
+}) {
+  const [draft, setDraft] = useState<TransformRule>(() => ({
+    ...props.initialRule,
+  }));
+  const [error, setError] = useState<string | undefined>();
 
-  constructor(props: ResolveProps) {
-    super(props);
+  function updateField(field: keyof TransformRule, value: string) {
+    setDraft((prev) => ({ ...prev, [field]: value }));
+  }
 
-    this.sourceMapTransformRef = React.createRef();
-    this.sourceGraphTransformRef = React.createRef();
-    const { sourceMapFiles, graphFiles, trims } = autoclean({
-      processedSourceMap: this.props.processedBundle,
-      graphEdges: this.props.graphEdges,
+  return (
+    <div>
+      <p className="ft-18">{props.title}</p>
+      {error != null ? <div className="error">{error}</div> : null}
+      <small>
+        <span className={props.unmatched.length === 0 ? "primary" : ""}>
+          {props.unmatched.length}
+        </span>{" "}
+        {props.countLabel} of {props.total} total need resolving
+      </small>
+      <form
+        className="transform-rule"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError(props.onApply({ ...draft }));
+        }}
+      >
+        <label>
+          Strip prefix
+          <input
+            type="text"
+            name="stripPrefix"
+            value={draft.stripPrefix}
+            placeholder="e.g. ./src/"
+            onChange={(e) => updateField("stripPrefix", e.target.value)}
+          />
+        </label>
+        <label>
+          Regex pattern
+          <input
+            type="text"
+            name="pattern"
+            value={draft.pattern}
+            placeholder="e.g. ^app/"
+            onChange={(e) => updateField("pattern", e.target.value)}
+          />
+        </label>
+        <label>
+          Replace with
+          <input
+            type="text"
+            name="replacement"
+            value={draft.replacement}
+            placeholder="e.g. src/"
+            onChange={(e) => updateField("replacement", e.target.value)}
+          />
+        </label>
+        <button type="submit">Apply</button>
+      </form>
+      <ul>
+        {props.unmatched.map((v) => (
+          <li key={v}>{v}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function initialRules(props: ResolveProps): Record<TransformSide, TransformRule> {
+  return {
+    sourceMap: props.sourceMapFileTransform
+      ? { ...props.sourceMapFileTransform }
+      : emptyRule(),
+    graph: props.graphFileTransform
+      ? { ...props.graphFileTransform }
+      : emptyRule(),
+  };
+}
+
+export default function Resolve(props: ResolveProps) {
+  const { sourceMapFiles, graphFiles, trims } = useMemo(
+    () => autoclean(props.processedBundle, props.graphEdges),
+    [props.processedBundle, props.graphEdges]
+  );
+
+  const [source, setSource] = useState(() => ({
+    graphEdges: props.graphEdges,
+    processedBundle: props.processedBundle,
+    generation: 0,
+  }));
+  const [rules, setRules] = useState(() => initialRules(props));
+
+  if (
+    source.graphEdges !== props.graphEdges ||
+    source.processedBundle !== props.processedBundle
+  ) {
+    setSource({
+      graphEdges: props.graphEdges,
+      processedBundle: props.processedBundle,
+      generation: source.generation + 1,
     });
-    this.trims = trims;
-    this.state = {
-      sourceMapFiles,
-      graphFiles,
-      transforms: {
-        sourceMapFileTransform:
-          (props.sourceMapFileTransform &&
-            toFunctionRef(props.sourceMapFileTransform)) ||
-          ((fileName) => fileName),
-        graphFileTransform:
-          (props.graphFileTransform &&
-            toFunctionRef(props.graphFileTransform)) ||
-          ((fileName) => fileName),
+    setRules(initialRules(props));
+  }
+
+  const sourceMapFn = useMemo(
+    () => compileRule(rules.sourceMap).fn,
+    [rules.sourceMap]
+  );
+  const graphFn = useMemo(() => compileRule(rules.graph).fn, [rules.graph]);
+
+  function applyRule(
+    side: TransformSide,
+    rule: TransformRule
+  ): string | undefined {
+    const compiled = compileRule(rule);
+    if (compiled.error != null) {
+      return compiled.error;
+    }
+    const next = { ...rules, [side]: rule };
+    setRules(next);
+    navigateToResolve(
+      window.location.pathname,
+      {
+        graphEdges: props.graphEdges,
+        processedSourceMap: props.processedBundle,
+        graphFileTransform: next.graph,
+        bundledFilesTransform: next.sourceMap,
       },
-    };
-  }
-
-  static sorted<T>(arr: Array<T>) {
-    const ret = Array.from(arr);
-    ret.sort();
-    return ret;
-  }
-
-  transformFiles<T>(
-    a: Array<T>,
-    b: Array<T>,
-    aTransform: (v: T) => T,
-    bTransform: (v: T) => T
-  ): { files: T[]; lastError: undefined | Error } {
-    let lastError: Error | undefined = undefined;
-    const setA = new Set(
-      a.map((v) => {
-        try {
-          return aTransform(v);
-        } catch (e) {
-          lastError = e instanceof Error ? e : new Error(String(e));
-          return v;
-        }
-      })
+      { replace: true }
     );
-    const setB = new Set(
-      b.map((v) => {
-        try {
-          return bTransform(v);
-        } catch (e) {
-          lastError = e instanceof Error ? e : new Error(String(e));
-          return v;
-        }
-      })
+    return undefined;
+  }
+
+  function handleImport() {
+    const transformedSourceMap = transformSourceMapNames(
+      props.processedBundle,
+      sourceMapFn,
+      trims
     );
-
-    const ret: Array<T> = [];
-    for (const v of setA) {
-      if (!setB.has(v)) {
-        ret.push(v);
-      }
-    }
-
-    return {
-      files: ret,
-      lastError,
-    };
-  }
-
-  updateSourceMapTransform() {
-    if (
-      this.sourceMapTransformRef != null &&
-      this.sourceMapTransformRef.current != null
-    ) {
-      const transformRef = toFunctionRef(
-        this.sourceMapTransformRef.current.value
-      );
-      if (transformRef == null) {
-        return;
-      }
-
-      navigateToResolve(
-        window.location.pathname,
-        {
-          graphEdges: this.props.graphEdges,
-          processedSourceMap: this.props.processedBundle,
-          graphFileTransform: this.state.transforms.graphFileTransform.toString(),
-          bundledFilesTransform: transformRef.toString(),
-        },
-        { replace: true }
-      );
-
-      this.setState({
-        transforms: {
-          graphFileTransform: this.state.transforms.graphFileTransform,
-          sourceMapFileTransform: transformRef,
-        },
-      });
-    }
-  }
-
-  updateGraphSourceTransform() {
-    if (
-      this.sourceGraphTransformRef != null &&
-      this.sourceGraphTransformRef.current != null
-    ) {
-      const transformRef = toFunctionRef(
-        this.sourceGraphTransformRef.current.value
-      );
-      if (transformRef == null) {
-        return;
-      }
-
-      navigateToResolve(
-        window.location.pathname,
-        {
-          graphEdges: this.props.graphEdges,
-          processedSourceMap: this.props.processedBundle,
-          graphFileTransform: transformRef.toString(),
-          bundledFilesTransform: this.state.transforms.sourceMapFileTransform.toString(),
-        },
-        { replace: true }
-      );
-
-      this.setState({
-        transforms: {
-          graphFileTransform: transformRef,
-          sourceMapFileTransform: this.state.transforms.sourceMapFileTransform,
-        },
-      });
-    }
-  }
-
-  import() {
-    if (this.props.graphEdges == null || this.props.processedBundle == null) {
-      throw new Error("Unable to find graph edges or sourcemap data");
-    }
-
     const processed = transform(
-      transformGraphNames(
-        this.props.graphEdges,
-        this.state.transforms.graphFileTransform,
-        this.trims
-      ),
-      transformSourceMapNames(
-        this.props.processedBundle,
-        this.state.transforms.sourceMapFileTransform,
-        this.trims
-      ),
-      this.state.sourceMapFiles
+      transformGraphNames(props.graphEdges, graphFn, trims),
+      transformedSourceMap,
+      Object.keys(transformedSourceMap.files)
     );
-
     navigateToBundle(processed);
   }
 
-  formatError(e: Error) {
-    return `
-${e.message}
-\n----------------\n
-${e.stack}`;
-  }
+  const resolvableSourceMapFiles = sourceMapFiles.filter(
+    (f) => !BUNDLER_RUNTIME_RE.test(f)
+  );
+  const unmatchedSourceMaps = unmatchedFiles(
+    resolvableSourceMapFiles,
+    graphFiles,
+    sourceMapFn,
+    graphFn
+  );
+  const unmatchedGraph = unmatchedFiles(
+    graphFiles,
+    sourceMapFiles,
+    graphFn,
+    sourceMapFn
+  );
 
-  render() {
-    const resolvableSourceMapFiles = this.state.sourceMapFiles.filter(
-      (f) => !isBundlerRuntimeFile(f)
-    );
-    const sourceMapTransformed = this.transformFiles(
-      resolvableSourceMapFiles,
-      this.state.graphFiles,
-      this.state.transforms.sourceMapFileTransform,
-      this.state.transforms.graphFileTransform
-    );
-
-    const graphTransformed = this.transformFiles(
-      this.state.graphFiles,
-      this.state.sourceMapFiles,
-      this.state.transforms.graphFileTransform,
-      this.state.transforms.sourceMapFileTransform
-    );
-    return (
-      <div className="resolve-conflicts">
-        <div className="col-container">
-          <div>
-            <p className="ft-18">Resolve source map files:</p>
-            {sourceMapTransformed.lastError != null ? (
-              <div className="error">
-                {this.formatError(sourceMapTransformed.lastError)}
-              </div>
-            ) : null}
-            <small>
-              <span
-                className={`${
-                  sourceMapTransformed.files.length === 0 ? "primary" : ""
-                }`}
-              >
-                {sourceMapTransformed.files.length}
-              </span>{" "}
-              source map files of {resolvableSourceMapFiles.length} total need
-              resolving
-            </small>
-            <textarea
-              ref={this.sourceMapTransformRef}
-              className="code-editor"
-              defaultValue={this.state.transforms.sourceMapFileTransform.toString()}
-            />
-            <br />
-            <button onClick={() => this.updateSourceMapTransform()}>
-              retry transform
-            </button>
-            <ul>
-              {Resolve.sorted(sourceMapTransformed.files).map((v) => (
-                <li key={v}>{v}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="ft-18">Resolve graph source files:</p>
-            {graphTransformed.lastError != null ? (
-              <div className="error">
-                {this.formatError(graphTransformed.lastError)}
-              </div>
-            ) : null}
-            <small>
-              <span
-                className={`${
-                  graphTransformed.files.length === 0 ? "primary" : ""
-                }`}
-              >
-                {graphTransformed.files.length}
-              </span>{" "}
-              graph files of {this.state.graphFiles.length} total need resolving
-            </small>
-            <textarea
-              ref={this.sourceGraphTransformRef}
-              className="code-editor"
-              defaultValue={this.state.transforms.graphFileTransform.toString()}
-            />
-            <br />
-            <button onClick={() => this.updateGraphSourceTransform()}>
-              Retry transform
-            </button>
-            <ul>
-              {Resolve.sorted(graphTransformed.files).map((v) => (
-                <li key={v}>{v}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="resolved">
-          <div className="resolved-message">
-            <button className="good" onClick={() => this.import()}>
-              Go to analysis
-            </button>
-          </div>
+  return (
+    <div className="resolve-conflicts">
+      <div className="col-container">
+        <ResolveColumn
+          key={`sourceMap-${source.generation}`}
+          title="Resolve source map files:"
+          countLabel="source map files"
+          total={resolvableSourceMapFiles.length}
+          unmatched={unmatchedSourceMaps}
+          initialRule={rules.sourceMap}
+          onApply={(rule) => applyRule("sourceMap", rule)}
+        />
+        <ResolveColumn
+          key={`graph-${source.generation}`}
+          title="Resolve graph source files:"
+          countLabel="graph files"
+          total={graphFiles.length}
+          unmatched={unmatchedGraph}
+          initialRule={rules.graph}
+          onApply={(rule) => applyRule("graph", rule)}
+        />
+      </div>
+      <div className="resolved">
+        <div className="resolved-message">
+          <button className="good" onClick={handleImport}>
+            Go to analysis
+          </button>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
 }
-
-export default Resolve;
