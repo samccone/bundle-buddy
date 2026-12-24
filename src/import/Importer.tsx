@@ -1,49 +1,30 @@
 import React, { Component } from "react";
 import { toClipboard } from "./clipboard";
-import { processImports, buildImportErrorReport } from "./process_imports";
+import {
+  processImports,
+  buildImportErrorReport,
+  removeWebpackMagicFiles,
+} from "./process_imports";
 import {
   ImportProps,
   ImportResolveState,
   ImportState,
   ImportTypes,
-  ProcessedBundle,
 } from "../types";
-import { navigateToResolve } from "../routes";
+import { navigateToBundle, navigateToResolve } from "../routes";
 import { parseEsBuildMetadata, toEdges, toProcessedBundles } from "./esbuild";
 import { mergeProcessedBundles } from "./process_sourcemaps";
 import { cleanGraph } from "./graph_process";
 import { statsToGraph } from "./stats_to_graph";
-
-const IGNORE_FILES = [
-  // https://twitter.com/samccone/status/1137776153148583936
-  "webpack/bootstrap",
-];
-
-function removeWebpackMagicFiles(v: ProcessedBundle) {
-  const ret: ProcessedBundle = {
-    totalBytes: v.totalBytes,
-    files: {},
-  };
-  for (const k of Object.keys(v.files)) {
-    let skip = false;
-    for (const i of IGNORE_FILES) {
-      if (k.endsWith(i)) {
-        skip = true;
-      }
-    }
-    if (!skip) {
-      ret.files[k] = v.files[k];
-    }
-  }
-
-  return ret;
-}
+import { BundlerSample, getBundlerSample, loadBundlerSample } from "./samples";
 
 // noopener noreferrer
 class Import extends Component<ImportProps, ImportState> {
   sourceMapInput?: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
   graphInput?: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
   generateGraphContents: React.RefObject<HTMLSpanElement | null>;
+  private mounted = false;
+  private loadSeq = 0;
 
   constructor(props: ImportProps) {
     super(props);
@@ -54,6 +35,36 @@ class Import extends Component<ImportProps, ImportState> {
   }
 
   state: ImportState = {};
+
+  componentDidMount() {
+    this.mounted = true;
+  }
+
+  componentWillUnmount() {
+    this.mounted = false;
+  }
+
+  async onLoadSample(sample: BundlerSample) {
+    const seq = ++this.loadSeq;
+    this.setState({ loadingSample: true, importError: null, importErrorUri: null });
+    try {
+      const processed = await loadBundlerSample(sample);
+      if (!this.mounted || this.loadSeq !== seq) {
+        return;
+      }
+      navigateToBundle(processed);
+    } catch (e) {
+      if (!this.mounted || this.loadSeq !== seq) {
+        return;
+      }
+      const error = e instanceof Error ? e : new Error(String(e));
+      const { importError, importErrorUri } = buildImportErrorReport(
+        { graphProcessError: error },
+        { graphFile: { name: sample.graph }, sourceMapFiles: [] }
+      );
+      this.setState({ loadingSample: false, importError, importErrorUri });
+    }
+  }
 
   onGraphInput() {
     if (
@@ -139,6 +150,7 @@ class Import extends Component<ImportProps, ImportState> {
 
   async processFiles(importType: ImportTypes) {
     console.log("IN PROCESS");
+    const seq = ++this.loadSeq;
     if (importType === ImportTypes.ESBUILD && this.state.graphFile != null) {
       try {
         const graphContents = parseEsBuildMetadata(
@@ -152,9 +164,15 @@ class Import extends Component<ImportProps, ImportState> {
           ),
         };
 
+        if (!this.mounted || this.loadSeq !== seq) {
+          return;
+        }
         this.setState({ importError: null, importErrorUri: null });
         navigateToResolve(`/${this.props.importType}/resolve`, state);
       } catch (e) {
+        if (!this.mounted || this.loadSeq !== seq) {
+          return;
+        }
         const error = e instanceof Error ? e : new Error(String(e));
         const { importError, importErrorUri } = buildImportErrorReport(
           { graphProcessError: error },
@@ -202,6 +220,10 @@ class Import extends Component<ImportProps, ImportState> {
         sourceMapContents,
         graphEdges: graphContents,
       });
+    }
+
+    if (!this.mounted || this.loadSeq !== seq) {
+      return;
     }
 
     const { importError, importErrorUri } = buildImportErrorReport(processed, {
@@ -503,7 +525,25 @@ buildEnd() {
               </a>
             </div>
           ) : null}
-          <h3>Upload assets:</h3>
+          <div className="upload-header">
+            <h3>Upload assets:</h3>
+            {(() => {
+              const sample = getBundlerSample(type);
+              if (!sample) return null;
+              return (
+                <button
+                  type="button"
+                  className="sample-button"
+                  disabled={this.state.loadingSample}
+                  onClick={() => void this.onLoadSample(sample)}
+                >
+                  {this.state.loadingSample
+                    ? `Loading ${sample.label} sample...`
+                    : `Try ${sample.label} sample`}
+                </button>
+              );
+            })()}
+          </div>
           <div className="upload-files-container flex">
             <div className="right-spacing">
               <div className="button-import-container">
@@ -520,6 +560,7 @@ buildEnd() {
                     id="stats"
                     type="file"
                     accept=".json"
+                    disabled={this.state.loadingSample}
                     ref={this.graphInput}
                     onInput={() => this.onGraphInput()}
                   />
@@ -559,6 +600,7 @@ buildEnd() {
                       multiple
                       type="file"
                       accept=".map,.sourcemap"
+                      disabled={this.state.loadingSample}
                       ref={this.sourceMapInput}
                       onInput={() => this.onSourceMapInput()}
                     />

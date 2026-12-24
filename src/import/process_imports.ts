@@ -5,6 +5,24 @@ import {
 import { GraphEdges, ProcessedBundle, ImportProcess } from "../types";
 import { ReportErrorUri } from "../report_error";
 
+const WEBPACK_MAGIC_FILES = [
+  // https://twitter.com/samccone/status/1137776153148583936
+  "webpack/bootstrap",
+];
+
+export function removeWebpackMagicFiles(v: ProcessedBundle): ProcessedBundle {
+  const ret: ProcessedBundle = {
+    totalBytes: v.totalBytes,
+    files: {},
+  };
+  for (const k of Object.keys(v.files)) {
+    if (!WEBPACK_MAGIC_FILES.some((suffix) => k.endsWith(suffix))) {
+      ret.files[k] = v.files[k];
+    }
+  }
+  return ret;
+}
+
 // TODO(samccone) we will want to handle more error types.
 function humanizeSourceMapImportError(e: Error) {
   return `importing source map: \n${e.toString()}`;
