@@ -22,8 +22,22 @@ function storeSelected(selected: string | null) {
   }
 }
 
+export function serializeForShare(
+  props: ProcessedImportState
+): Omit<ProcessedImportState, "sourceCoverage"> {
+  const { trimmedNetwork, rollups, hierarchy, duplicateNodeModules, crossBundleDuplicates } =
+    props;
+  return {
+    trimmedNetwork,
+    rollups,
+    hierarchy,
+    duplicateNodeModules,
+    ...(crossBundleDuplicates ? { crossBundleDuplicates } : {}),
+  };
+}
+
 async function download(props: ProcessedImportState) {
-  const blob = await compressJson(props);
+  const blob = await compressJson(serializeForShare(props));
   const objectURL = URL.createObjectURL(blob);
   const a: HTMLAnchorElement = document.createElement("a");
   a.setAttribute("download", "bundle-buddy-share.json");
