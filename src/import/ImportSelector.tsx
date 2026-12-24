@@ -154,6 +154,35 @@ class ImportSelector extends Component<
               </button>
             </Link>
             <Link
+              to="/vite"
+              aria-label="vite project import"
+              className="no-link-underline "
+            >
+              <button
+                aria-hidden
+                tabIndex={-1}
+                className={`type-button project-import`}
+              >
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 32 32"
+                  aria-hidden="true"
+                  style={{ marginRight: 6 }}
+                >
+                  <path
+                    fill="#646cff"
+                    d="M29.8 5.9 16.9 29c-.4.7-1.4.7-1.8 0L2.2 5.9c-.4-.8.2-1.7 1.1-1.6l12.6 2.3c.2 0 .4 0 .6 0L28.7 4.3c.9-.1 1.5.8 1.1 1.6Z"
+                  />
+                  <path
+                    fill="#ffca28"
+                    d="M21.8 2.1 12.6 3.9c-.2 0-.4.2-.4.5l-.6 9.8c0 .3.3.6.6.5l2.6-.6c.3-.1.6.2.5.5l-.8 3.9c-.1.3.2.6.5.5l1.6-.5c.3-.1.6.2.5.5l-1.2 5.9c-.1.4.4.6.7.3l.2-.3 6.8-13.5c.1-.3-.1-.6-.4-.5l-2.7.5c-.3.1-.6-.2-.5-.5l1.8-6.4c.1-.3-.2-.6-.5-.5Z"
+                  />
+                </svg>
+                <span>Vite</span>
+              </button>
+            </Link>
+            <Link
               to="/rollup"
               aria-label="rollup project import"
               className="no-link-underline "
@@ -211,6 +240,35 @@ class ImportSelector extends Component<
                   src="/img/esbuild_logo.png"
                 />
                 <span>ESBuild</span>
+              </button>
+            </Link>
+            <Link
+              to="/sourcemaps"
+              aria-label="sourcemaps only import"
+              className="no-link-underline "
+            >
+              <button
+                aria-hidden
+                tabIndex={-1}
+                className={`type-button project-import`}
+              >
+                <svg
+                  width="30"
+                  height="30"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  style={{ marginRight: 6 }}
+                >
+                  <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+                  <line x1="8" y1="2" x2="8" y2="18" />
+                  <line x1="16" y1="6" x2="16" y2="22" />
+                </svg>
+                <span>Sourcemaps</span>
               </button>
             </Link>
           </div>

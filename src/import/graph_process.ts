@@ -1,6 +1,6 @@
 import builtins from "./builtins";
 import { findFirstIndex, findCommonPrefix } from "../import/prefix_cleaner";
-import { GraphEdges } from "../types";
+import { Edge, GraphEdges } from "../types";
 
 const prefixStrips = [
   // Rollup specific prefix added to add commonjs proxy nodes.
@@ -37,10 +37,37 @@ function getAllGraphFiles(graph: GraphEdges): string[] {
   return Array.from(ret);
 }
 
-export function cleanGraph(graph: GraphEdges): GraphEdges {
+const EDGE_KEYS = ["source", "target"] as const;
+
+export function cleanGraph(graph: unknown): GraphEdges {
+  if (!Array.isArray(graph)) {
+    throw new Error(
+      "Expected graph JSON to be an array of { source, target } edges"
+    );
+  }
+
+  const normalized: GraphEdges = [];
+  for (const entry of graph) {
+    if (
+      typeof entry !== "object" ||
+      entry === null ||
+      typeof (entry as Record<string, unknown>).source !== "string" ||
+      ((entry as Record<string, unknown>).target != null &&
+        typeof (entry as Record<string, unknown>).target !== "string")
+    ) {
+      throw new Error(
+        "Expected each graph entry to have a string source and optional string target"
+      );
+    }
+    normalized.push({
+      source: (entry as Edge).source,
+      target: (entry as Edge).target,
+    });
+  }
+
   // Strip all magic prefixes
-  for (const node of graph) {
-    for (const key of Object.keys(node) as Array<"target" | "source">) {
+  for (const node of normalized) {
+    for (const key of EDGE_KEYS) {
       if (node[key] == null) {
         continue;
       }
@@ -56,12 +83,12 @@ export function cleanGraph(graph: GraphEdges): GraphEdges {
   }
 
   // Strip common prefixes
-  const graphFiles = removedIgnoredFiles(getAllGraphFiles(graph));
+  const graphFiles = removedIgnoredFiles(getAllGraphFiles(normalized));
   const prefix = findCommonPrefix(removedIgnoredFiles(graphFiles)) || "";
 
   if (prefix.length) {
-    for (const node of graph) {
-      for (const key of Object.keys(node) as Array<"target" | "source">) {
+    for (const node of normalized) {
+      for (const key of EDGE_KEYS) {
         if (node[key] != null) {
           if (node[key]!.startsWith(prefix)) {
             node[key] = node[key]!.slice(prefix.length);
@@ -73,8 +100,8 @@ export function cleanGraph(graph: GraphEdges): GraphEdges {
     // fallback to Strip up to first /
     const firstIndex = findFirstIndex(removedIgnoredFiles(graphFiles));
     if (firstIndex > 0) {
-      for (const node of graph) {
-        for (const key of Object.keys(node) as Array<"target" | "source">) {
+      for (const node of normalized) {
+        for (const key of EDGE_KEYS) {
           if (node[key] != null) {
             if (node[key]![firstIndex] === "/") {
               node[key] = node[key]!.slice(firstIndex + 1);
@@ -87,11 +114,11 @@ export function cleanGraph(graph: GraphEdges): GraphEdges {
 
   // Remove null nodes in graph
   const ret: GraphEdges = [];
-  for (const node of graph) {
+  for (const node of normalized) {
     if (
       node.target !== node.source &&
-      node.target !== null &&
-      node.source !== null
+      node.target != null &&
+      node.source != null
     ) {
       ret.push(node);
     }
