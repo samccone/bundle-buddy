@@ -16,6 +16,20 @@
   background: var(--grey200);
 }
 
+#bundle-header.top-panel,
+.Report.top-panel {
+  max-height: none;
+  overflow: visible;
+}
+
+#bundle-header .scroll-y {
+  max-height: 320px;
+}
+
+.Report .scroll-y {
+  max-height: 460px;
+}
+
 #bundle-header .total-size {
   background: white;
   padding: 12px 24px;
@@ -74,4 +88,137 @@
   text-transform: uppercase;
   font-weight: 700;
   font-size: 14px;
+}
+
+.by-bundle-section {
+  margin-bottom: 24px;
+  padding-right: 24px;
+}
+
+.bundle-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.bundle-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bundle-bar-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  gap: 12px;
+}
+
+.bundle-bar-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bundle-bar-meta {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.bundle-bar-overlap {
+  color: #7a1c47;
+}
+
+.bundle-bar-track {
+  background: white;
+  height: 18px;
+  width: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bundle-bar-fill {
+  display: flex;
+  height: 100%;
+}
+
+.overlap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: #444;
+}
+
+.overlap-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.overlap-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.overlap-network {
+  margin-top: 8px;
+  border: 1px solid var(--grey200);
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: #fafafa;
+}
+
+.overlap-network-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.overlap-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.overlap-clear-btn {
+  background: white;
+  border: 1px solid var(--grey400);
+  border-radius: 3px;
+  padding: 3px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.overlap-svg {
+  display: block;
+  min-width: 100%;
+  max-height: 320px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #1c6b39;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.link-button:hover {
+  text-decoration: underline;
 }

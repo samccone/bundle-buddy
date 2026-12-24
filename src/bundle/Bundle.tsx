@@ -5,6 +5,7 @@ import Analyze from "./Analyze";
 import "./bundle.css";
 
 import { compressJson } from "../import/compression";
+import { getNodeModulePackage } from "../resolve/process";
 import { colors } from "../theme";
 import { ProcessedImportState } from "../types";
 import { push, useLocation } from "../routes/router";
@@ -47,7 +48,7 @@ async function download(props: ProcessedImportState) {
 }
 
 export function getDirectories(rollups: ProcessedImportState["rollups"]) {
-  const directories = rollups.directories
+  const directories = [...rollups.directories]
     .sort((a, b) => b.totalBytes - a.totalBytes)
     .map((d) => d.name);
 
@@ -79,7 +80,13 @@ export function getDirectories(rollups: ProcessedImportState["rollups"]) {
 }
 
 export default function Bundle(props: ProcessedImportState) {
-  const { trimmedNetwork, rollups, hierarchy, duplicateNodeModules } = props;
+  const {
+    trimmedNetwork,
+    rollups,
+    hierarchy,
+    duplicateNodeModules,
+    crossBundleDuplicates,
+  } = props;
   const selected = new URLSearchParams(useLocation().search).get("selected");
 
   const network = trimmedNetwork;
@@ -89,9 +96,23 @@ export default function Bundle(props: ProcessedImportState) {
     [rollups]
   );
 
-  rollups.directories.forEach((d) => {
-    d.color = directoryColors[d.name];
-  });
+  const nodeIds = useMemo(
+    () => new Set(network.nodes.map((n) => n.id)),
+    [network.nodes]
+  );
+
+  const handleSelectFile = (fileName: string) => {
+    if (nodeIds.has(fileName)) {
+      storeSelected(fileName);
+      return;
+    }
+    const pkg = getNodeModulePackage(fileName);
+    if (pkg != null && nodeIds.has(pkg)) {
+      storeSelected(pkg);
+      return;
+    }
+    storeSelected(fileName);
+  };
 
   const downloadButton = (
     <button className="download paper" onClick={() => download(props)}>
@@ -102,10 +123,19 @@ export default function Bundle(props: ProcessedImportState) {
   return (
     <div id="bundle">
       <div>
-        <Header rollups={rollups} download={downloadButton} />
+        <Header
+          rollups={rollups}
+          directoryColors={directoryColors}
+          download={downloadButton}
+        />
       </div>
       <div>
-        <Report duplicateNodeModules={duplicateNodeModules} />
+        <Report
+          duplicateNodeModules={duplicateNodeModules}
+          crossBundleDuplicates={crossBundleDuplicates}
+          bundles={rollups.bundles}
+          onSelectFile={handleSelectFile}
+        />
       </div>
       <div>
         <Analyze
