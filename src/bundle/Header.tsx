@@ -4,7 +4,12 @@ import { mainFileColor, secondaryFileColor } from "../theme";
 
 import { getFileSize, getFileSizeSplit, getPercent } from "./stringFormats";
 import BarChart from "./BarChart";
-import { ProcessedImportState, SizeData } from "../types";
+import { BundleSummary, ProcessedImportState, SizeData } from "../types";
+import {
+  formatBundleName,
+  getOverlapColor,
+  OVERLAP_LEGEND,
+} from "./overlapColors";
 
 export const typeColors = {
   js: mainFileColor,
@@ -47,19 +52,142 @@ const frameProps = {
   },
 };
 
+function ByBundleChart({ bundles }: { bundles: BundleSummary[] }) {
+  const sortedBundles = [...bundles].sort(
+    (a, b) => b.totalBytes - a.totalBytes || a.name.localeCompare(b.name)
+  );
+  const maxBytes = sortedBundles.reduce((m, b) => Math.max(m, b.totalBytes), 0);
+  const totalBytes = sortedBundles.reduce((sum, b) => sum + b.totalBytes, 0);
+  const totalDupBytes = sortedBundles.reduce(
+    (sum, b) => sum + b.duplicateBytes,
+    0
+  );
+
+  return (
+    <div className="by-bundle-section">
+      <p className="subheader">
+        <img className="icon" alt="bundles" src="/img/file.png" />
+        <b>
+          <small>By Bundle</small>
+        </b>
+      </p>
+      <p>
+        Your build emitted <b>{bundles.length}</b>{" "}
+        {bundles.length === 1 ? "bundle" : "bundles"}
+        {totalDupBytes > 0 && (
+          <>
+            {" "}
+            &mdash; <b>{getFileSize(totalDupBytes)}</b> (
+            <b>{getPercent(totalDupBytes, totalBytes)}</b>) of shipped bytes
+            come from files shared across multiple chunks.
+          </>
+        )}
+      </p>
+      {totalDupBytes > 0 && (
+        <div className="overlap-legend" style={{ marginBottom: 8 }}>
+          {OVERLAP_LEGEND.map((item) => (
+            <span key={item.count} className="overlap-legend-item">
+              <span
+                className="overlap-swatch"
+                style={{ background: item.color }}
+              />
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="bundle-bars">
+        {sortedBundles.map((bundle) => {
+          const barPct =
+            maxBytes > 0 && bundle.totalBytes > 0
+              ? Math.max(2, (bundle.totalBytes / maxBytes) * 100)
+              : 0;
+          const dupPct =
+            bundle.totalBytes > 0
+              ? getPercent(bundle.duplicateBytes, bundle.totalBytes)
+              : "0%";
+          return (
+            <div key={bundle.name} className="bundle-bar-row">
+              <div className="bundle-bar-label" title={bundle.name}>
+                <span className="bundle-bar-name">
+                  {formatBundleName(bundle.name)}
+                </span>
+                <span className="bundle-bar-meta">
+                  <b>{getFileSize(bundle.totalBytes)}</b>
+                  {bundle.duplicateBytes > 0 && (
+                    <span className="bundle-bar-overlap">
+                      {" "}
+                      &middot; {dupPct} shared ({bundle.sharedWith.length}{" "}
+                      {bundle.sharedWith.length === 1 ? "chunk" : "chunks"})
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div
+                className="bundle-bar-track"
+                role="img"
+                aria-label={`${formatBundleName(bundle.name)}: ${getFileSize(bundle.totalBytes)}, ${dupPct} shared`}
+              >
+                <div
+                  className="bundle-bar-fill"
+                  style={{ width: `${barPct}%` }}
+                >
+                  {bundle.overlapBuckets.map((bucket) => {
+                    const segPct =
+                      bundle.totalBytes > 0
+                        ? (bucket.bytes / bundle.totalBytes) * 100
+                        : 0;
+                    return (
+                      <div
+                        key={bucket.bundleCount}
+                        style={{
+                          width: `${segPct}%`,
+                          background: getOverlapColor(bucket.bundleCount),
+                          height: "100%",
+                        }}
+                        title={`${
+                          bucket.bundleCount === 1
+                            ? "Unique to this bundle"
+                            : `In ${bucket.bundleCount} bundles`
+                        }: ${getFileSize(bucket.bytes)}`}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 type Props = {
   download: React.JSX.Element;
   rollups?: ProcessedImportState["rollups"];
+  directoryColors?: { [dir: string]: string };
 };
 
 export default function ByTypeBarChart(props: Props) {
-  const { rollups = {} as ProcessedImportState["rollups"], download } = props;
+  const {
+    rollups = {} as ProcessedImportState["rollups"],
+    download,
+    directoryColors,
+  } = props;
   const totalSize = rollups.value;
   const types = rollups.fileTypes || [];
   const folders = rollups.directories || [];
+  const bundles = rollups.bundles || [];
 
-  const fileTypes = types.sort((a, b) => b.totalBytes - a.totalBytes);
-  const directories = folders.sort((a, b) => b.totalBytes - a.totalBytes);
+  const fileTypes = [...types].sort((a, b) => b.totalBytes - a.totalBytes);
+  const directories = [...folders]
+    .sort((a, b) => b.totalBytes - a.totalBytes)
+    .map((d) =>
+      directoryColors && Object.hasOwn(directoryColors, d.name)
+        ? { ...d, color: directoryColors[d.name] }
+        : d
+    );
 
   let fileTypeMessage;
 
@@ -92,23 +220,18 @@ export default function ByTypeBarChart(props: Props) {
       <div className="right-padding left-panel" style={{ width: "25vw" }}>
         <h1 className="uppercase-header">Overview</h1>
 
-        {totalSize && (
+        {totalSize ? (
           <div className="total-size">
             <p>
               <span className="value">{size.value}</span>{" "}
               <span className="type">{size.type}</span>
             </p>
           </div>
-        )}
+        ) : null}
         {download}
       </div>
-      <div className="scroll-y" style={{ width: "75vw" }}>
-        <p className="subheader">
-          <img className="icon" alt="file types" src="/img/file.png" />
-          <b>
-            <small>By Bundle</small>
-          </b>
-        </p>
+      <div style={{ width: "75vw" }}>
+        {bundles.length > 0 && <ByBundleChart bundles={bundles} />}
 
         <div className="flex">
           <div className="scroll-y" style={{ width: "37vw" }}>

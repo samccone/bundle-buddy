@@ -24,7 +24,7 @@ import {
 const EMPTY_NAME = "No Directory";
 const EMPTY_EXTENSION = "No Extension";
 
-function getNodeModulePackage(filePath: string): string | null {
+export function getNodeModulePackage(filePath: string): string | null {
   const parts = splitBySemanticModulePath(filePath);
   const index = parts.indexOf("node_modules");
   if (index === -1 || index + 1 >= parts.length) {
