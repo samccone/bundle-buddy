@@ -64,3 +64,184 @@
   align-items: center;
   gap: 16px;
 }
+
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+
+.example-card {
+  background: white;
+  border: 1px solid var(--grey300);
+  border-radius: 4px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.example-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.example-badge {
+  background: var(--grey900);
+  color: white;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.example-repo-link {
+  color: #1c6b39;
+  font-size: 12px;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.example-repo-link:hover {
+  color: #14532d;
+  text-decoration: underline;
+}
+
+.example-title {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.example-stats {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #506c5b;
+}
+
+.example-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #333;
+  flex: 1 1 auto;
+}
+
+.example-open-btn {
+  margin-top: 6px;
+  background: var(--grey900);
+  color: white;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.example-open-btn:hover {
+  background: #1c6b39;
+}
+
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+  gap: 14px;
+}
+
+.prompt-card {
+  background: #fafafa;
+  border: 1px solid var(--grey200);
+  border-radius: 4px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prompt-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.prompt-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.prompt-cta-link {
+  color: #1c6b39;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.prompt-cta-link:hover {
+  color: #14532d;
+  text-decoration: underline;
+}
+
+.prompt-summary {
+  margin: 0;
+  font-size: 13px;
+  color: #444;
+  line-height: 1.4;
+}
+
+.prompt-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: white;
+  border: 1px solid var(--grey200);
+  border-radius: 3px;
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+.prompt-code-row code {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.prompt-hint {
+  font-size: 12px;
+  color: #506c5b;
+}
+
+.prompt-copy-btn {
+  background: white;
+  border: 1px solid var(--grey400);
+  border-radius: 3px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #222;
+  text-transform: none;
+  letter-spacing: normal;
+  flex-shrink: 0;
+}
+
+.prompt-copy-btn:hover {
+  background: var(--grey100);
+}
