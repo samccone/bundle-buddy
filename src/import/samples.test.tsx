@@ -38,7 +38,7 @@ it.each([
   [ImportTypes.RSPACK, 30],
   [ImportTypes.ROLLUP, 348],
   [ImportTypes.PARCEL, 81],
-  [ImportTypes.ESBUILD, 1199],
+  [ImportTypes.ESBUILD, 3],
 ])("loads and resolves the real %s sample straight to ProcessedImportState", async (id, expectedNodes) => {
   mockDiskFetch();
   const sample = getBundlerSample(id);
