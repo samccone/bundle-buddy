@@ -1,26 +1,11 @@
 import React, { Component } from "react";
 import { decompressJson } from "./compression";
+import { isProcessedImportState } from "./validate";
 import { NavLink as Link } from "../routes/router";
-import { ImportTypes, ProcessedImportState } from "../types";
+import { ImportTypes } from "../types";
 import { navigateToBundle } from "../routes";
 import { BUNDLER_SAMPLES, BundlerSample, loadBundlerSample } from "./samples";
 // noopener noreferrer
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isProcessedImportState(
-  value: unknown
-): value is ProcessedImportState {
-  return (
-    isRecord(value) &&
-    isRecord(value.trimmedNetwork) &&
-    isRecord(value.rollups) &&
-    Array.isArray(value.duplicateNodeModules) &&
-    Array.isArray(value.hierarchy)
-  );
-}
 
 class ImportSelector extends Component<
   {},

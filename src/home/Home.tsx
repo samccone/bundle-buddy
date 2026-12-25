@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useRef } from "react";
 import Resolve from "../resolve/Resolve";
 import { ImportResolveState, ImportTypes } from "../types";
 import Importer from "../import/Importer";
 import ImportSelector from "../import/ImportSelector";
+import Examples from "./Examples";
+import BundlerPrompts from "./BundlerPrompts";
 
 import "./home.css";
 
@@ -31,6 +33,20 @@ interface Props {
 export default function Home({ pathname, resolveState }: Props) {
   const segment = pathname.split("/")[1] ?? "";
   const importType = isImportType(segment) ? segment : undefined;
+  const step2Ref = useRef<HTMLElement | null>(null);
+
+  function scrollToStep2() {
+    requestAnimationFrame(() => {
+      const reducedMotion = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)"
+      )?.matches;
+      step2Ref.current?.scrollIntoView?.({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      step2Ref.current?.focus?.({ preventScroll: true });
+    });
+  }
 
   return (
     <div id="home">
@@ -68,7 +84,14 @@ export default function Home({ pathname, resolveState }: Props) {
         </div>
       </section>
       <section
-        style={{ background: "var(--grey200)", color: "var(--grey900)" }}
+        ref={step2Ref}
+        tabIndex={-1}
+        aria-labelledby={importType ? "step-2-heading" : undefined}
+        style={{
+          background: "var(--grey200)",
+          color: "var(--grey900)",
+          outline: "none",
+        }}
       >
         {importType && (
           <div className="left-panel">
@@ -76,7 +99,7 @@ export default function Home({ pathname, resolveState }: Props) {
               className="inner-border vertical-center"
               style={{ borderRight: `3px solid var(--grey300)` }}
             >
-              <h2>Step 2</h2>
+              <h2 id="step-2-heading">Step 2</h2>
             </div>
           </div>
         )}
@@ -115,6 +138,34 @@ export default function Home({ pathname, resolveState }: Props) {
           </div>
         </section>
       )}
+
+      <section style={{ background: "#f7faf8", color: "var(--grey900)" }}>
+        <div className="left-panel">
+          <div
+            className="inner-border vertical-center"
+            style={{ borderRight: `3px solid var(--grey300)` }}
+          >
+            <h2>Examples</h2>
+          </div>
+        </div>
+        <div className="right-panel" style={{ paddingTop: 28, paddingBottom: 24 }}>
+          <Examples />
+        </div>
+      </section>
+
+      <section style={{ background: "white", color: "var(--grey900)" }}>
+        <div className="left-panel">
+          <div
+            className="inner-border vertical-center"
+            style={{ borderRight: `3px solid var(--grey300)` }}
+          >
+            <h2>Quick Start</h2>
+          </div>
+        </div>
+        <div className="right-panel" style={{ paddingTop: 28, paddingBottom: 32 }}>
+          <BundlerPrompts onSelectBundler={scrollToStep2} />
+        </div>
+      </section>
     </div>
   );
 }
