@@ -2,17 +2,12 @@ import React, { Component } from "react";
 import { decompressJson } from "./compression";
 import { isProcessedImportState } from "./validate";
 import { NavLink as Link } from "../routes/router";
-import { ImportTypes } from "../types";
 import { navigateToBundle } from "../routes";
-import { BUNDLER_SAMPLES, BundlerSample, loadBundlerSample } from "./samples";
 // noopener noreferrer
 
-class ImportSelector extends Component<
-  {},
-  { importError?: string; loadingSample?: ImportTypes }
-> {
+class ImportSelector extends Component<{}, { importError?: string }> {
   existingImportInput: React.RefObject<(HTMLInputElement & { files: FileList }) | null>;
-  state: { importError?: string; loadingSample?: ImportTypes } = {};
+  state: { importError?: string } = {};
   private mounted = false;
   private loadSeq = 0;
 
@@ -29,36 +24,6 @@ class ImportSelector extends Component<
     this.mounted = false;
   }
 
-  async onLoadSample(sample: BundlerSample) {
-    const seq = ++this.loadSeq;
-    const startPath = window.location.pathname;
-    this.setState({ importError: undefined, loadingSample: sample.id });
-    try {
-      const processed = await loadBundlerSample(sample);
-      if (!this.mounted || this.loadSeq !== seq) {
-        return;
-      }
-      if (window.location.pathname !== startPath) {
-        this.setState({ loadingSample: undefined });
-        return;
-      }
-      navigateToBundle(processed);
-    } catch (e) {
-      if (!this.mounted || this.loadSeq !== seq) {
-        return;
-      }
-      this.setState({
-        loadingSample: undefined,
-        importError:
-          window.location.pathname === startPath
-            ? `Failed to load ${sample.label} sample: ${
-                e instanceof Error ? e.message : String(e)
-              }`
-            : undefined,
-      });
-    }
-  }
-
   async onExistingImportInput() {
     const file = this.existingImportInput.current?.files[0];
     if (file == null) {
@@ -67,7 +32,7 @@ class ImportSelector extends Component<
 
     const seq = ++this.loadSeq;
     const startPath = window.location.pathname;
-    this.setState({ importError: undefined, loadingSample: undefined });
+    this.setState({ importError: undefined });
     try {
       const previousState = await decompressJson(file);
       if (!isProcessedImportState(previousState)) {
@@ -341,26 +306,9 @@ class ImportSelector extends Component<
               type="file"
               ref={this.existingImportInput}
               accept=".json"
-              disabled={this.state.loadingSample != null}
               onInput={() => void this.onExistingImportInput()}
             />
           </button>
-        </div>
-        <div className="sample-bar">
-          <span>Or try a sample:</span>
-          {BUNDLER_SAMPLES.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              className="sample-button"
-              disabled={this.state.loadingSample != null}
-              onClick={() => void this.onLoadSample(sample)}
-            >
-              {this.state.loadingSample === sample.id
-                ? `Loading ${sample.label}...`
-                : sample.label}
-            </button>
-          ))}
         </div>
         {this.state.importError != null ? (
           <div
