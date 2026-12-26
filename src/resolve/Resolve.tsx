@@ -4,7 +4,6 @@ import {
   ResolveProps,
   GraphEdges,
   ProcessedBundle,
-  ProcessedImportState,
   TransformRule,
 } from "../types";
 import { findTrims } from "./trim";
@@ -100,24 +99,6 @@ function autoclean(processedSourceMap: ProcessedBundle, graphEdges: GraphEdges) 
     graphFiles: graphFiles.map((v) => trimClean(trims, v)),
     trims,
   };
-}
-
-export function resolveBundle(
-  graphEdges: GraphEdges,
-  processedBundle: ProcessedBundle
-): ProcessedImportState {
-  const { trims } = autoclean(processedBundle, graphEdges);
-  const identity = (v: string) => v;
-  const transformedSourceMap = transformSourceMapNames(
-    processedBundle,
-    identity,
-    trims
-  );
-  return transform(
-    transformGraphNames(graphEdges, identity, trims),
-    transformedSourceMap,
-    Object.keys(transformedSourceMap.files)
-  );
 }
 
 function unmatchedFiles(

@@ -25,7 +25,6 @@ import {
 import { cleanGraph } from "./graph_process";
 import { findCommonDirectoryPrefix } from "./prefix_cleaner";
 import { statsToGraph } from "./stats_to_graph";
-import { BundlerSample, getBundlerSample, loadBundlerSample } from "./samples";
 import { transform } from "../resolve/process";
 
 async function readSourceMapFiles(
@@ -72,28 +71,6 @@ class Import extends Component<ImportProps, ImportState> {
 
   componentWillUnmount() {
     this.mounted = false;
-  }
-
-  async onLoadSample(sample: BundlerSample) {
-    const seq = ++this.loadSeq;
-    this.setState({ loadingSample: true, importError: null, importErrorUri: null });
-    try {
-      const processed = await loadBundlerSample(sample);
-      if (!this.mounted || this.loadSeq !== seq) {
-        return;
-      }
-      navigateToBundle(processed);
-    } catch (e) {
-      if (!this.mounted || this.loadSeq !== seq) {
-        return;
-      }
-      const error = e instanceof Error ? e : new Error(String(e));
-      const { importError, importErrorUri } = buildImportErrorReport(
-        { graphProcessError: error },
-        { graphFile: { name: sample.graph }, sourceMapFiles: [] }
-      );
-      this.setState({ loadingSample: false, importError, importErrorUri });
-    }
   }
 
   onGraphInput() {
@@ -821,25 +798,7 @@ plugins: [
               </a>
             </div>
           ) : null}
-          <div className="upload-header">
-            <h3>Upload assets:</h3>
-            {(() => {
-              const sample = getBundlerSample(type);
-              if (!sample) return null;
-              return (
-                <button
-                  type="button"
-                  className="sample-button"
-                  disabled={this.state.loadingSample}
-                  onClick={() => void this.onLoadSample(sample)}
-                >
-                  {this.state.loadingSample
-                    ? `Loading ${sample.label} sample...`
-                    : `Try ${sample.label} sample`}
-                </button>
-              );
-            })()}
-          </div>
+          <h3>Upload assets:</h3>
           <div className="upload-files-container flex">
             {this.disableGraphInput(this.props.importType) ? null : (
               <div className="right-spacing">
@@ -897,7 +856,6 @@ plugins: [
                       multiple
                       type="file"
                       accept=".map,.sourcemap"
-                      disabled={this.state.loadingSample}
                       ref={this.sourceMapInput}
                       onInput={() => this.onSourceMapInput()}
                     />
